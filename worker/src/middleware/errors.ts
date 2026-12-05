@@ -13,6 +13,7 @@ export function errorHandler(error: unknown, _req: Request, res: Response, _next
 
   // Malformed JSON body from express.json().
   if ((error as { type?: string })?.type === 'entity.parse.failed') return void res.status(400).json({ error: 'Invalid JSON body' })
+  if ((error as { type?: string })?.type === 'entity.too.large') return void res.status(413).json({ error: 'Request body is too large', code: 'BODY_TOO_LARGE' })
   if (error instanceof ValidationError) return void res.status(400).json({ error: error.message, code: error.code })
 
   // D1 constraint violations from admin writes.

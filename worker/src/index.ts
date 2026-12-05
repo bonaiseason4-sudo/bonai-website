@@ -39,12 +39,32 @@
 // PUT  /api/admin/{playlists|videos|attachments}/:id     replace; may change the ID
 // DELETE /api/admin/{playlists|videos|attachments}/:id   delete, including children
 // Videos carry attend_from and attend_until (ISO dates, both or neither; '' or null = outside the streak), 400 INVALID_WINDOW
+//
+// Accountability (Bearer, no-store; independent of lesson attendance):
+// POST /api/accountability/start {confirmed:true}; GET /day?date=YYYY-MM-DD; GET /history?from&to
+// PATCH /api/accountability/day/:date {expected_revision,changes:[{item_key,checked}]}
+// GET/POST /api/accountability/excuses; GET /excuses/:id; POST /excuses/:id/withdraw
+// GET /api/accountability/recovery; POST /recovery and /recovery/undo (original_date,expected_revision)
+// GET /api/accountability/capabilities; GET /deletion-request; POST /deletion-requests {confirmed:true}
+// Scoped admin /api/admin/accountability: GET /excuses; GET /excuses/:id;
+// POST /excuses/:id/decision and /followups; GET/POST /catalogs; GET/PATCH /catalogs/:id;
+// POST /catalogs/:id/publish and /cancel; GET/PUT /staff and /assignments;
+// GET /deletion-requests; POST /deletion-requests/:id/execute {confirmed:true}.
+// GET /api/admin/accountability/deletion-ledger (program manager only).
+// See docs/accountability.md for policies, explicit permission bootstrap and restore/purge operations.
 
 import { httpServerHandler } from 'cloudflare:node'
 import { app } from './app'
+import { accountabilityStore } from './controllers/accountability.controller'
+import { cairoDate } from './lib/accountability'
 
 const PORT = 3000
 
 app.listen(PORT)
 
-export default httpServerHandler({ port: PORT })
+export default {
+  ...httpServerHandler({ port: PORT }),
+  async scheduled() {
+    await accountabilityStore.purge(cairoDate())
+  },
+} satisfies ExportedHandler
