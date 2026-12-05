@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, Navigate, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import type { User } from '../../types/auth'
+import type { AccountabilityCapabilities } from '../../types/accountability'
 import '../../styles/accountability.css'
 
 export function AccountabilityAccess({ children }: { children: (user: User) => ReactNode }) {
@@ -11,9 +12,12 @@ export function AccountabilityAccess({ children }: { children: (user: User) => R
   if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />
   return <>{children(user)}</>
 }
-export function AccountabilityNav() {
+export function AccountabilityNav({ capabilities }: { capabilities?: AccountabilityCapabilities }) {
   return <nav className="ac-nav" aria-label="المحاسبة">
     <NavLink to="/accountability" end>يومي</NavLink><NavLink to="/accountability/recovery">الاستدراك</NavLink><NavLink to="/accountability/requests">طلباتي</NavLink>
+    {capabilities?.catalog_edit && <NavLink to="/admin/accountability/catalog">إدارة الأوراد</NavLink>}
+    {(capabilities?.mentor || capabilities?.program_manager) && <NavLink to="/admin/accountability/excuses">متابعة الأعذار</NavLink>}
+    {capabilities?.program_manager && <NavLink to="/admin/accountability/program">إدارة البرنامج</NavLink>}
   </nav>
 }
 export function AccountabilityErrorView({ error, onRetry }: { error: string; onRetry?: () => void }) {

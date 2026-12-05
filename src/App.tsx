@@ -13,6 +13,9 @@ import { ProfilePage } from './pages/ProfilePage'
 import { AccountabilityPage } from './pages/AccountabilityPage'
 import { AccountabilityRecoveryPage } from './pages/AccountabilityRecoveryPage'
 import { AccountabilityRequestsPage } from './pages/AccountabilityRequestsPage'
+import { AccountabilityCatalogPage } from './pages/admin/AccountabilityCatalogPage'
+import { AccountabilityExcusesPage } from './pages/admin/AccountabilityExcusesPage'
+import { AccountabilityProgramPage } from './pages/admin/AccountabilityProgramPage'
 
 const router = createBrowserRouter(createRoutesFromElements(
   <Route element={<Layout />}>
@@ -25,6 +28,9 @@ const router = createBrowserRouter(createRoutesFromElements(
     <Route path="/accountability" element={<AccountabilityPage />} />
     <Route path="/accountability/recovery" element={<AccountabilityRecoveryPage />} />
     <Route path="/accountability/requests" element={<AccountabilityRequestsPage />} />
+    <Route path="/admin/accountability/catalog" element={<AccountabilityCatalogPage />} />
+    <Route path="/admin/accountability/excuses" element={<AccountabilityExcusesPage />} />
+    <Route path="/admin/accountability/program" element={<AccountabilityProgramPage />} />
     <Route path="*" element={<NotFoundPage />} />
   </Route>,
 ))
