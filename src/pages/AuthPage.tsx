@@ -18,6 +18,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const isRegister = mode === 'register'
   // Where to go after logging in: the page that sent the user here (e.g. the profile), otherwise home.
   const from = (location.state as { from?: string } | null)?.from ?? '/'
+  const openingAccountability = from.startsWith('/accountability')
 
   if (!available) {
     return <section className="section shell"><StatePanel icon="!" title="الحسابات غير متاحة الآن"><p>الموقع يعمل ببيانات تجريبية، لذلك لا يمكن إنشاء حساب أو تسجيل الدخول.</p></StatePanel></section>
@@ -45,7 +46,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       <form className="auth-card" onSubmit={handleSubmit}>
         <span className="eyebrow">{isRegister ? '🌱 حساب جديد' : '👋 أهلًا بعودتك'}</span>
         <h1>{isRegister ? 'إنشاء حساب' : 'تسجيل الدخول'}</h1>
-        <p className="auth-card__lead">{isRegister ? 'أنشئ حسابك لتتابع حضورك وإنجازاتك في الدروس.' : 'ادخل إلى حسابك لتكمل رحلتك.'}</p>
+        <p className="auth-card__lead">{openingAccountability ? (isRegister ? 'أنشئ حسابك لتبدأ جدول المحاسبة وتحفظ متابعة أورادك اليومية.' : 'سجّل دخولك لفتح جدول المحاسبة وحفظ متابعة أورادك اليومية.') : isRegister ? 'أنشئ حسابك لتتابع حضورك وإنجازاتك في الدروس.' : 'ادخل إلى حسابك لتكمل رحلتك.'}</p>
 
         {isRegister && (
           <label className="field">

@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { AuthProvider } from './context/AuthProvider'
 import { CelebrationProvider } from './context/CelebrationProvider'
@@ -10,6 +10,24 @@ import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PlaylistPage } from './pages/PlaylistPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { AccountabilityPage } from './pages/AccountabilityPage'
+import { AccountabilityRecoveryPage } from './pages/AccountabilityRecoveryPage'
+import { AccountabilityRequestsPage } from './pages/AccountabilityRequestsPage'
+
+const router = createBrowserRouter(createRoutesFromElements(
+  <Route element={<Layout />}>
+    <Route path="/" element={<HomePage />} />
+    <Route path="/playlist/:id" element={<PlaylistPage />} />
+    <Route path="/login" element={<AuthPage mode="login" />} />
+    <Route path="/register" element={<AuthPage mode="register" />} />
+    <Route path="/profile" element={<ProfilePage />} />
+    <Route path="/achievements" element={<AchievementsPage />} />
+    <Route path="/accountability" element={<AccountabilityPage />} />
+    <Route path="/accountability/recovery" element={<AccountabilityRecoveryPage />} />
+    <Route path="/accountability/requests" element={<AccountabilityRequestsPage />} />
+    <Route path="*" element={<NotFoundPage />} />
+  </Route>,
+))
 
 export default function App() {
   return (
@@ -17,19 +35,7 @@ export default function App() {
       <CelebrationProvider>
         <ProgressProvider>
           <ToastProvider>
-            <BrowserRouter>
-              <Routes>
-                <Route element={<Layout />}>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/playlist/:id" element={<PlaylistPage />} />
-                  <Route path="/login" element={<AuthPage mode="login" />} />
-                  <Route path="/register" element={<AuthPage mode="register" />} />
-                  <Route path="/profile" element={<ProfilePage />} />
-                  <Route path="/achievements" element={<AchievementsPage />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Route>
-              </Routes>
-            </BrowserRouter>
+            <RouterProvider router={router} />
           </ToastProvider>
         </ProgressProvider>
       </CelebrationProvider>

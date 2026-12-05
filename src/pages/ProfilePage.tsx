@@ -60,6 +60,7 @@ function ProfileView({ user }: { user: User }) {
 
         {progress && <StatsCard progress={progress} />}
         <AchievementsLink />
+        <Link className="ac-entry-link" to="/accountability"><span aria-hidden="true">🌱</span><span><strong>يومي في بنيّ</strong><small>أورادي وشعلة المحاسبة</small></span><span aria-hidden="true">←</span></Link>
 
         <div className="settings-list">
           <SettingRow icon={<UserIcon />} label="الاسم" value={user.name ?? 'لم يُضف بعد'} open={open === 'name'} onToggle={() => toggle('name')}>
