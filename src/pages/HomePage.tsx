@@ -7,6 +7,7 @@ import { nextSortOrder, playlistValues } from '../components/admin/entityForms'
 import { PlaylistCard } from '../components/PlaylistCard'
 import { LoadingCards } from '../components/LoadingCards'
 import { StatePanel } from '../components/StatePanel'
+import { CoinsComingSoon } from '../components/CoinsComingSoon'
 import { useAsync } from '../hooks/useAsync'
 import { useAuth } from '../hooks/useAuth'
 import { useProgress } from '../hooks/useProgress'
@@ -64,6 +65,7 @@ export function HomePage() {
         </div>
       </section>
 
+      <CoinsComingSoon />
     </>
   )
 }
