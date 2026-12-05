@@ -104,11 +104,11 @@ main { flex: 1; }
 .values-grid h3 { margin: 0 0 8px; font-size: 1.1rem; }
 .values-grid p { margin: 0; color: #bdd0c9; line-height: 1.8; font-size: .86rem; }
 .site-footer { background: #0f332c; color: #dfe9e5; border-top: 1px solid rgba(255,255,255,.06); }
-.footer-inner { min-height: 130px; display: flex; align-items: center; gap: 22px; }
-.footer-partner { display: grid; place-items: center; min-width: 92px; }
-.footer-partner img { width: 96px; height: 62px; object-fit: contain; mix-blend-mode: multiply; }
-.footer-inner p { margin-inline-start: auto; color: #aac2ba; }
-.footer-inner small { color: #88a59c; }
+.footer-inner { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
+.footer-brand { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: .8rem; }
+.footer-brand img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+.footer-brand strong { color: #f4f7ed; font-size: .95rem; }
+.footer-inner small { color: #b5cbc2; font-size: .74rem; }
 .state-panel { padding: 58px 24px; text-align: center; background: var(--paper); border: 1px solid var(--line); border-radius: 28px; }
 .state-icon { width: 62px; height: 62px; border-radius: 20px; display: grid; place-items: center; margin: 0 auto 14px; background: var(--green-soft); color: var(--green); font-weight: 800; font-size: 1.25rem; }
 .state-panel h2 { margin: 0 0 8px; color: var(--green); }
@@ -497,8 +497,6 @@ main { flex: 1; }
   .lessons-panel { position: static; }
   .attachment-grid { grid-template-columns: 1fr; }
   .lesson-list { max-height: none; }
-  .footer-inner { flex-wrap: wrap; padding-block: 26px; }
-  .footer-inner p { margin-inline-start: 0; width: 100%; order: 3; }
 }
 /* Signed in, the streak, name and logout need the room: the logo already links home, and the playlists are on the home page.
    Keyed to the logout button rather than the streak, so the links don't jump away once the progress loads. */
@@ -533,7 +531,7 @@ main { flex: 1; }
   .playlist-art { height: 165px; }
   .values-grid { grid-template-columns: 1fr; gap: 30px; }
   .values-grid article { padding-inline-start: 48px; }
-  .footer-inner small { margin-inline-start: auto; }
+  .footer-inner { flex-direction: column; justify-content: center; gap: 2px; padding-block: 10px; text-align: center; }
   .playlist-page { padding-top: 24px; }
   .breadcrumb { margin-bottom: 24px; }
   .playlist-heading h1 { font-size: 2.25rem; }
