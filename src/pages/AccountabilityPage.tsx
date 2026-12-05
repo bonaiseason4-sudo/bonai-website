@@ -28,7 +28,7 @@ function DailyView({ user }: { user: User }) {
   const projected = day ? day.score.total + active.reduce((sum, i) => sum + (a.draft.includes(i.key) ? i.weight : 0) - (initial.includes(i.key) ? i.weight : 0), 0) : 0
   return <section className="ac-page shell">
     <UnsavedNavigation dirty={a.dirty} save={async () => (await a.save()) || false} />
-    <AccountabilityNav />
+    <AccountabilityNav capabilities={day?.capabilities} />
     {a.error && <AccountabilityErrorView error={a.error} onRetry={!a.dirty ? () => void a.load(day?.date) : undefined} />}
     {a.sessionExpired && <AccountabilitySessionHelp onResume={() => void a.resumeSession()} />}
     {a.loading && <p role="status">جارٍ تحميل يومك…</p>}
