@@ -10,6 +10,7 @@ import { playlistRoutes } from './playlist.routes'
 import { profileRoutes } from './profile.routes'
 import { progressRoutes } from './progress.routes'
 import { videoRoutes } from './video.routes'
+import { accountabilityRoutes, accountabilityAdminRoutes } from './accountability.routes'
 
 export const apiRoutes = Router()
 
@@ -26,4 +27,6 @@ apiRoutes.use('/profile', noStore, profileRoutes)
 apiRoutes.use('/attendance', noStore, attendanceRoutes)
 apiRoutes.use('/progress', noStore, progressRoutes)
 apiRoutes.use('/badges', noStore, badgeRoutes)
+apiRoutes.use('/accountability', noStore, accountabilityRoutes)
+apiRoutes.use('/admin/accountability', noStore, accountabilityAdminRoutes)
 apiRoutes.use('/admin', noStore, adminRoutes)

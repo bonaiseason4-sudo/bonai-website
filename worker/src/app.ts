@@ -13,6 +13,7 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization'],
   maxAge: 86400,
 }))
+app.use('/api/admin/accountability/catalogs', express.json({ limit: '256kb' }))
 app.use(express.json({ limit: '10kb' }))
 
 app.use('/api', apiRoutes)
