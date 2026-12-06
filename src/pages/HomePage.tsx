@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { InstallApp } from '../components/InstallApp'
 import { AddTile } from '../components/admin/AddTile'
 import { AdminEditor, type EditorState } from '../components/admin/AdminEditor'
 import { AdminMenu } from '../components/admin/AdminMenu'
@@ -32,6 +33,7 @@ export function HomePage() {
             <h1>رحلة صغيرة اليوم،<br /><em>وأثر جميل يدوم.</em></h1>
             <p>سلاسل تعليمية عربية مبسطة تساعد أبناءنا على التعرّف إلى دينهم بطريقة هادئة، ممتعة، وقريبة منهم.</p>
             <div className="hero-actions"><a className="primary-button" href="#playlists">ابدأ التعلّم</a><span className="gentle-note">محتوى مرتب في سلاسل سهلة المتابعة</span></div>
+            <InstallApp />
           </div>
           <div className="hero-visual" aria-hidden="true"><div className="sun-dot" /><div className="logo-stage"><img src={logo} alt="" /></div><span className="float-card float-card--1">السيرة</span><span className="float-card float-card--2">العقيدة</span><span className="float-card float-card--3">الآداب</span></div>
         </div>
