@@ -2,7 +2,8 @@
 //
 // GET /api/playlists                   Active playlists with lesson counts
 // GET /api/playlists/:id               One active playlist
-// GET /api/playlists/:id/videos        Active videos of an active playlist
+// GET /api/playlists/:id/videos        Active videos of an active playlist; quiz_id = the lesson's quiz when it is
+//                                      shown and has questions, else null (admins: every quiz, plus quiz_active)
 // GET /api/videos/:id/attachments      Active attachments of an active video
 //
 // POST  /api/auth/register  {username, name, password, phone?} -> {user, token}
@@ -34,7 +35,8 @@
 // Badge JSON: {id, title, description, icon, color, tier, is_secret, earned_at, seen, progress: {current, target} | null}
 //
 // Quizzes (Bearer token, never cached). MCQ, one correct option per question, one attempt per student per quiz.
-// A quiz sits on a quiz row (videos.is_quiz = 1) but its score belongs to the playlist. Each question is worth
+// A quiz sits on a lesson (a card in its attachments opens /playlist/:id/quiz/:videoId) or on an old-style quiz row
+// (videos.is_quiz = 1); its score belongs to the playlist. Students see it only while quizzes.is_active = 1. Each question is worth
 // `weight` marks; points = score × RULES.QUIZ_POINTS_PER_MARK, frozen at submit time.
 // GET  /api/videos/:id/quiz  -> {quiz, attempt}  before submitting: quiz {id, video_id, playlist_id,
 //      questions: [{id, text, weight, options: [{id, text}]}]}, attempt null; after: questions also carry comment,
@@ -50,8 +52,9 @@
 // PUT  /api/admin/{playlists|videos|attachments}/:id     replace; may change the ID
 // DELETE /api/admin/{playlists|videos|attachments}/:id   delete, including children
 // Videos carry attend_from and attend_until (ISO dates, both or neither; '' or null = outside the streak), 400 INVALID_WINDOW
-// GET    /api/admin/videos/:id/quiz          -> {quiz}  full quiz (correct answers, comments) or null
-// POST   /api/admin/videos/:id/quiz          -> 201 {quiz}  id QUIZ_<video id>; 400 NOT_QUIZ, 409 QUIZ_EXISTS
+// GET    /api/admin/videos/:id/quiz          -> {quiz}  full quiz (correct answers, comments, is_active) or null
+// POST   /api/admin/videos/:id/quiz          -> 201 {quiz}  id QUIZ_<video id>, starts hidden; 409 QUIZ_EXISTS
+// PATCH  /api/admin/quizzes/:id              {is_active: boolean} -> {quiz}  show/hide for students
 // DELETE /api/admin/quizzes/:id              deletes its questions and the students' attempts
 // POST   /api/admin/quizzes/:id/questions    {text, comment?, weight? (1-100, default 1), sort_order?,
 //        options: [{id?, text, comment?, is_correct}]} -> 201 {question}; 2-6 options, exactly one correct,

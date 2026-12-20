@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useAsync } from '../../hooks/useAsync'
 import { marksText } from '../../lib/progressText'
-import { adminQuizErrorMessage, createQuiz, deleteQuestion, getAdminQuiz, saveQuestion } from '../../services/quizService'
+import { adminQuizErrorMessage, createQuiz, deleteQuestion, getAdminQuiz, saveQuestion, setQuizActive } from '../../services/quizService'
 import type { QuizQuestion } from '../../types/quiz'
 import { AddTile } from '../admin/AddTile'
 import { AdminMenu } from '../admin/AdminMenu'
@@ -14,12 +14,15 @@ const MAX_WEIGHT = 100
 
 type Dialog = { mode: 'create' } | { mode: 'edit'; question: QuizQuestion } | { mode: 'delete'; question: QuizQuestion } | null
 
-// Admins only: create the quiz of a quiz row and manage its questions (with the right answers visible).
+// Admins only: create the quiz of a lesson or quiz row, manage its questions (with the right answers visible)
+// and show or hide it for students.
 export function QuizAdminPanel({ videoId, onChanged }: { videoId: string; onChanged: () => void }) {
   const { data: quiz, loading, error, reload } = useAsync(() => getAdminQuiz(videoId), [videoId])
   const [dialog, setDialog] = useState<Dialog>(null)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
+  const [toggling, setToggling] = useState(false)
+  const [toggleError, setToggleError] = useState<string | null>(null)
   const current = quiz?.video_id === videoId ? quiz : null
 
   function changed() {
@@ -41,6 +44,19 @@ export function QuizAdminPanel({ videoId, onChanged }: { videoId: string; onChan
     }
   }
 
+  async function handleToggle(quizId: string, isActive: boolean) {
+    setToggling(true)
+    setToggleError(null)
+    try {
+      await setQuizActive(quizId, isActive)
+      changed()
+    } catch (failure) {
+      setToggleError(adminQuizErrorMessage(failure))
+    } finally {
+      setToggling(false)
+    }
+  }
+
   if (loading && !current) return null
   if (error && !current) return <p className="form-error" role="alert">تعذّر تحميل أسئلة الاختبار للمشرف.</p>
 
@@ -54,13 +70,21 @@ export function QuizAdminPanel({ videoId, onChanged }: { videoId: string; onChan
   }
 
   const nextSort = current.questions.reduce((max, question) => Math.max(max, (question.sort_order ?? 0) + 1), 1)
+  const shown = current.is_active !== false
   return (
     <section className="quiz-admin" aria-label="إدارة الاختبار">
       <div className="quiz-admin__heading">
         <strong>إدارة الاختبار</strong>
         <span>{current.questions.length} {current.questions.length === 1 ? 'سؤال' : 'أسئلة'} · للمشرفين فقط</span>
       </div>
-      {current.questions.length === 0 && <p className="quiz-admin__empty">الاختبار فاضي، ضيف أول سؤال عشان يظهر للطلاب.</p>}
+      <div className={`quiz-admin__visibility ${shown ? 'is-shown' : ''}`}>
+        <span>{shown ? (current.questions.length ? 'ظاهر للطلاب ✅' : 'ظاهر، لكن الطلاب مش هيشوفوه لحد ما تضيف أسئلة') : 'مخفي عن الطلاب 🙈'}</span>
+        <button type="button" className="ghost-button" onClick={() => handleToggle(current.id, !shown)} disabled={toggling}>
+          {toggling ? 'جارٍ الحفظ...' : shown ? 'إخفاء' : 'إظهار للطلاب'}
+        </button>
+      </div>
+      {toggleError && <p className="form-error" role="alert">{toggleError}</p>}
+      {current.questions.length === 0 && <p className="quiz-admin__empty">الاختبار فاضي، ضيف الأسئلة وبعدين اضغط «إظهار للطلاب».</p>}
       <ol className="quiz-admin__list">
         {current.questions.map((question, index) => (
           <li key={question.id} className="quiz-admin__item">

@@ -5,6 +5,7 @@ import { AdminEditor, type EditorResult, type EditorState } from '../components/
 import { AdminMenu } from '../components/admin/AdminMenu'
 import { attachmentValues, nextSortOrder, playlistValues, videoValues } from '../components/admin/entityForms'
 import { AttendanceButtons } from '../components/attendance/AttendanceButtons'
+import { LessonQuizCard } from '../components/quiz/LessonQuizCard'
 import { QuizPlayer } from '../components/quiz/QuizPlayer'
 import { StatePanel } from '../components/StatePanel'
 import { AttachmentList } from '../components/AttachmentList'
@@ -14,7 +15,9 @@ import { useAsync } from '../hooks/useAsync'
 import { useAttendance } from '../hooks/useAttendance'
 import { useAuth } from '../hooks/useAuth'
 import { useNow } from '../hooks/useNow'
+import { useToast } from '../hooks/useToast'
 import { getPlaylist, getPlaylistVideos, getVideoAttachments } from '../services/contentService'
+import { adminQuizErrorMessage, createQuiz } from '../services/quizService'
 import type { Attachment, Video } from '../types/content'
 
 export function PlaylistPage() {
@@ -35,6 +38,8 @@ export function PlaylistPage() {
     }, { replace: true })
   }, [setSearchParams])
   const [editor, setEditor] = useState<EditorState>(null)
+  const [creatingQuiz, setCreatingQuiz] = useState(false)
+  const { showToast } = useToast()
   const attendance = useAttendance(id)
   // Windows open and close while the page is open; re-check the buttons every minute.
   const now = useNow()
@@ -63,6 +68,23 @@ export function PlaylistPage() {
   const videoMenu = isAdmin ? (video: Video) => <AdminMenu label={video.title} onEdit={() => setEditor({ mode: 'edit', kind: 'video', values: videoValues(video, id), originalId: video.id })} onDelete={() => setEditor({ mode: 'delete', kind: 'video', id: video.id, title: video.title })} /> : undefined
   const attachmentMenu = isAdmin ? (attachment: Attachment) => <AdminMenu label={attachment.title} onEdit={() => setEditor({ mode: 'edit', kind: 'attachment', values: attachmentValues(attachment, attachment.video_id), originalId: attachment.id })} onDelete={() => setEditor({ mode: 'delete', kind: 'attachment', id: attachment.id, title: attachment.title })} /> : undefined
   const addAttachmentTile = isAdmin && selectedVideo && <AddTile label="إضافة مرفق" onClick={() => setEditor({ mode: 'create', kind: 'attachment', values: attachmentValues(undefined, selectedVideo.id, nextSortOrder(attachments)) })} />
+  // The lesson's quiz: a card first in its attachments, opening the quiz page. Admins get a tile to create one.
+  const quizLink = (video: Video) => `/playlist/${encodeURIComponent(id)}/quiz/${encodeURIComponent(video.id)}`
+  async function handleCreateQuiz(video: Video) {
+    setCreatingQuiz(true)
+    try {
+      await createQuiz(video.id)
+      navigate(quizLink(video))
+    } catch (failure) {
+      showToast(adminQuizErrorMessage(failure))
+      setCreatingQuiz(false)
+    }
+  }
+  const lessonQuiz = selectedVideo && !selectedIsQuiz
+    ? selectedVideo.quiz_id
+      ? <LessonQuizCard to={quizLink(selectedVideo)} hidden={isAdmin && selectedVideo.quiz_active === false} />
+      : isAdmin && <AddTile label={creatingQuiz ? 'جارٍ الإنشاء...' : 'إضافة اختبار'} onClick={() => !creatingQuiz && handleCreateQuiz(selectedVideo)} />
+    : null
   const attendanceButtons = (video: Video, size: 'compact' | 'large' = 'compact') => <AttendanceButtons video={video} attendance={attendance.marks[video.id]} now={now} busy={attendance.isBusy(video.id)} size={size} onChoose={(kind) => attendance.choose(video, kind)} />
   const renderAttendance = attendance.enabled ? attendanceButtons : undefined
 
@@ -105,7 +127,7 @@ export function PlaylistPage() {
             {selectedVideo && !selectedIsQuiz && <div className="current-video-copy"><span>الدرس {lessonVideos.findIndex((v) => v.id === selectedVideo.id) + 1} من {lessonVideos.length}</span><h2>{selectedVideo.title}</h2>{selectedVideo.is_active && renderAttendance?.(selectedVideo, 'large')}<p>{selectedVideo.description || 'استمتع بالدرس، ثم انتقل للدرس التالي من القائمة.'}</p></div>}
             {selectedVideo && selectedIsQuiz
               ? <section className="quiz-stage"><span className="quiz-stage__eyebrow">اختبار تفاعلي</span><h2>{selectedVideo.title}</h2><p>{selectedVideo.description || 'اختبر ما تعلمته في هذه السلسلة، وارجع إلى الدروس متى احتجت إلى مراجعة أي جزء.'}</p><QuizPlayer videoId={selectedVideo.id} /><AttachmentList attachments={attachments ?? []} quizOnly renderMenu={attachmentMenu} footer={addAttachmentTile} /></section>
-              : <AttachmentList attachments={attachments ?? []} renderMenu={attachmentMenu} footer={addAttachmentTile} />}
+              : <AttachmentList attachments={attachments ?? []} renderMenu={attachmentMenu} footer={addAttachmentTile} leading={lessonQuiz || undefined} leadingCount={selectedVideo?.quiz_id ? 1 : 0} />}
           </div>
           <aside className="lessons-panel"><div className="lessons-panel__header"><div><span>دروس السلسلة</span><strong>{lessonVideos.length} {lessonVideos.length === 1 ? 'درس' : 'دروس'}</strong></div><span aria-hidden="true">☰</span></div><VideoList videos={videos} activeId={selectedVideo?.id ?? ''} onSelect={(video: Video) => { setSelectedId(video.id); window.scrollTo({ top: 0, behavior: 'smooth' }) }} renderAttendance={renderAttendance} renderMenu={videoMenu} showWindow={isAdmin} footer={addVideoTile} /></aside>
         </div>

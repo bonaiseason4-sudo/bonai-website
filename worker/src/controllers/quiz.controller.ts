@@ -17,7 +17,7 @@ function fail(res: Response, status: number, code: string, error: string) {
 const isPlainObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 export const QuizController = {
-  // A student's view of the quiz on a quiz row: questions only until submitted, then everything with their answers.
+  // A student's view of the quiz on a lesson or quiz row: questions only until submitted, then everything with their answers.
   async show(req: Request<IdParams>, res: Response) {
     const user = res.locals.user as UserRow
     const quiz = await QuizModel.findActiveByVideo(req.params.id)
@@ -104,14 +104,22 @@ export const AdminQuizController = {
     res.json({ quiz: quiz ? quizFullView(quiz, await QuizModel.questions(quiz.id)) : null })
   },
 
-  // The quiz of a quiz row; its id is QUIZ_<video id>.
+  // The quiz of a lesson or quiz row; its id is QUIZ_<video id>. It starts hidden until the admin shows it.
   async create(req: Request<IdParams>, res: Response) {
     const video = await VideoModel.findById(req.params.id)
     if (!video) return fail(res, 404, 'NOT_FOUND', 'Video not found')
-    if (video.is_quiz !== 1) return fail(res, 400, 'NOT_QUIZ', 'Quizzes can only be added to quiz rows')
-    if (await QuizModel.findByVideo(video.id)) return fail(res, 409, 'QUIZ_EXISTS', 'This quiz row already has a quiz')
-    const quiz = await QuizModel.create({ id: `QUIZ_${video.id}`, playlist_id: video.playlist_id, video_id: video.id })
+    if (await QuizModel.findByVideo(video.id)) return fail(res, 409, 'QUIZ_EXISTS', 'This lesson already has a quiz')
+    const quiz = await QuizModel.create({ id: `QUIZ_${video.id}`, playlist_id: video.playlist_id, video_id: video.id, is_active: 0 })
     res.status(201).json({ quiz: quizFullView(quiz, []) })
+  },
+
+  // Show or hide the quiz for students.
+  async update(req: Request<IdParams>, res: Response) {
+    const isActive = req.body?.is_active
+    if (typeof isActive !== 'boolean') return fail(res, 400, 'INVALID_BODY', 'is_active must be true or false')
+    const quiz = await QuizModel.setActive(req.params.id, isActive ? 1 : 0)
+    if (!quiz) return fail(res, 404, 'NOT_FOUND', 'Quiz not found')
+    res.json({ quiz: quizFullView(quiz, await QuizModel.questions(quiz.id)) })
   },
 
   async destroy(req: Request<IdParams>, res: Response) {

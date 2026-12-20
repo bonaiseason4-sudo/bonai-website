@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAsync } from '../../hooks/useAsync'
 import { useAuth } from '../../hooks/useAuth'
@@ -13,9 +13,10 @@ import { Modal } from '../admin/Modal'
 import { QuizAdminPanel } from './QuizAdminPanel'
 import { CheckIcon, CrossIcon } from './quizIcons'
 
-// The in-site quiz of a quiz row: questions to answer, then the score and the right answers.
-// Renders nothing when the row has no quiz yet (its attachments still show below it).
-export function QuizPlayer({ videoId }: { videoId: string }) {
+// The in-site quiz of a lesson or quiz row: questions to answer, then the score and the right answers.
+// Renders `empty` (default nothing) when there is no quiz a student can open there.
+// lessonParam: on the playlist page, come back to this lesson (?lesson=) after logging in.
+export function QuizPlayer({ videoId, empty = null, lessonParam = true }: { videoId: string; empty?: ReactNode; lessonParam?: boolean }) {
   const { user, loading: authLoading, available } = useAuth()
   const location = useLocation()
   const userId = available ? user?.id ?? null : null
@@ -29,12 +30,13 @@ export function QuizPlayer({ videoId }: { videoId: string }) {
 
   if (!userId) {
     const params = new URLSearchParams(location.search)
-    params.set('lesson', videoId)
+    if (lessonParam) params.set('lesson', videoId)
+    const query = params.toString()
     return (
       <div className="quiz-card quiz-login">
         <span className="quiz-login__icon" aria-hidden="true">📝</span>
         <p>سجّل دخولك عشان تحل الاختبار وتكسب نقط ✨</p>
-        <Link className="primary-button" to="/login" state={{ from: `${location.pathname}?${params}` }}>تسجيل الدخول</Link>
+        <Link className="primary-button" to="/login" state={{ from: query ? `${location.pathname}?${query}` : location.pathname }}>تسجيل الدخول</Link>
       </div>
     )
   }
@@ -48,7 +50,7 @@ export function QuizPlayer({ videoId }: { videoId: string }) {
   else if (current?.attempt) body = <QuizResult quiz={current.quiz} attempt={current.attempt} />
   else if (current) body = <QuizForm key={current.quiz.id} quiz={current.quiz} onSubmitted={setSubmitted} onStale={() => { setSubmitted(null); reload() }} />
 
-  if (!body && !adminPanel) return null
+  if (!body && !adminPanel) return empty
   return <div className="quiz-player">{body}{adminPanel}</div>
 }
 

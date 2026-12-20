@@ -38,6 +38,11 @@ export async function createQuiz(videoId: string): Promise<Quiz> {
   return quiz
 }
 
+export async function setQuizActive(quizId: string, isActive: boolean): Promise<Quiz> {
+  const { quiz } = await apiRequest<{ quiz: Quiz }>(`/api/admin/quizzes/${encodeURIComponent(quizId)}`, { method: 'PATCH', body: { is_active: isActive } })
+  return quiz
+}
+
 // Creates when questionId is missing; otherwise replaces the question and its options.
 export async function saveQuestion(quizId: string, body: QuizQuestionInput, questionId?: string): Promise<QuizQuestion> {
   const { question } = questionId
@@ -53,8 +58,7 @@ export async function deleteQuestion(questionId: string): Promise<void> {
 export function adminQuizErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return 'تعذّر الاتصال بالخادم. حاول مرة أخرى.'
   if (error.code === 'INVALID_QUESTION') return `تحقق من السؤال: ${error.message}`
-  if (error.code === 'NOT_QUIZ') return 'الاختبار يتضاف على صف اختبار بس.'
-  if (error.code === 'QUIZ_EXISTS') return 'الصف ده عليه اختبار بالفعل.'
+  if (error.code === 'QUIZ_EXISTS') return 'الدرس ده عليه اختبار بالفعل.'
   if (error.status === 401) return 'انتهت الجلسة، سجّل الدخول مرة أخرى.'
   if (error.status === 403) return 'هذه العملية للمشرفين فقط.'
   if (error.status === 404) return 'العنصر غير موجود، ربما حُذف بالفعل.'

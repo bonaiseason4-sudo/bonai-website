@@ -5,6 +5,8 @@ export interface QuizRow {
   id: string
   playlist_id: string
   video_id: string
+  // 0 = hidden from students (admins still see it and can edit it).
+  is_active: number
   created_at: string
 }
 
@@ -62,10 +64,11 @@ export interface QuizQuestionInput {
   options: QuizOptionInput[]
 }
 
+// A quiz students can open: shown, on an active lesson or quiz row of an active playlist.
 const ACTIVE_QUIZ = `SELECT q.* FROM quizzes q
   JOIN videos v ON v.id = q.video_id
   JOIN playlists p ON p.id = v.playlist_id
-  WHERE v.is_active = 1 AND v.is_quiz = 1 AND p.is_active = 1`
+  WHERE q.is_active = 1 AND v.is_active = 1 AND p.is_active = 1`
 
 const insertOption = () => db.prepare('INSERT INTO quiz_options (id, question_id, text, is_correct, comment, sort_order) VALUES (?, ?, ?, ?, ?, ?)')
 
@@ -74,12 +77,12 @@ export const QuizModel = {
     return db.prepare('SELECT * FROM quizzes WHERE id = ?').bind(id).first<QuizRow>()
   },
 
-  // Admin: the quiz of a quiz row, whatever its visibility.
+  // Admin: the quiz of a lesson or quiz row, whatever its visibility.
   async findByVideo(videoId: string): Promise<QuizRow | null> {
     return db.prepare('SELECT * FROM quizzes WHERE video_id = ?').bind(videoId).first<QuizRow>()
   },
 
-  // Students: only on an active quiz row of an active playlist.
+  // Students: only a shown quiz on an active lesson or quiz row of an active playlist.
   async findActiveByVideo(videoId: string): Promise<QuizRow | null> {
     return db.prepare(`${ACTIVE_QUIZ} AND q.video_id = ?`).bind(videoId).first<QuizRow>()
   },
@@ -88,12 +91,16 @@ export const QuizModel = {
     return db.prepare(`${ACTIVE_QUIZ} AND q.id = ?`).bind(id).first<QuizRow>()
   },
 
-  async create(data: Pick<QuizRow, 'id' | 'playlist_id' | 'video_id'>): Promise<QuizRow> {
+  async create(data: Pick<QuizRow, 'id' | 'playlist_id' | 'video_id' | 'is_active'>): Promise<QuizRow> {
     const row = await db
-      .prepare('INSERT INTO quizzes (id, playlist_id, video_id) VALUES (?, ?, ?) RETURNING *')
-      .bind(data.id, data.playlist_id, data.video_id)
+      .prepare('INSERT INTO quizzes (id, playlist_id, video_id, is_active) VALUES (?, ?, ?, ?) RETURNING *')
+      .bind(data.id, data.playlist_id, data.video_id, data.is_active)
       .first<QuizRow>()
     return row!
+  },
+
+  async setActive(id: string, isActive: number): Promise<QuizRow | null> {
+    return db.prepare('UPDATE quizzes SET is_active = ? WHERE id = ? RETURNING *').bind(isActive, id).first<QuizRow>()
   },
 
   // Deletes its questions, options and attempts too (ON DELETE CASCADE).

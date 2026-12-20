@@ -206,6 +206,16 @@ button.quiz-option:hover { border-color: #b896d6; transform: translateY(-1px); }
 .quiz-admin__heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; color: var(--green); }
 .quiz-admin__heading span, .quiz-admin__empty { color: var(--muted); font-size: .82rem; }
 .quiz-admin__empty { margin: 0; }
+.quiz-admin__visibility { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; border-radius: 14px; background: #f4efe3; color: #6b5a35; font-size: .88rem; font-weight: 700; }
+.quiz-admin__visibility.is-shown { background: #e7f3ec; color: var(--green); }
+.quiz-admin__visibility .ghost-button { min-height: 38px; padding-inline: 16px; }
+/* The lesson's quiz card (first in the attachments) and the quiz page. */
+.attachment-card--lesson-quiz { background: linear-gradient(135deg, #faf6ff, #f1e6fa); border-color: #e2cff2; }
+.attachment-card--lesson-quiz .attachment-icon { background: #56317e; font-size: 1.25rem; }
+.attachment-card--lesson-quiz .attachment-copy strong { color: #4a286e; }
+.quiz-page .quiz-stage { margin-top: 12px; }
+.quiz-page .quiz-stage .state-panel { width: 100%; }
+.quiz-page__back { display: inline-flex; align-items: center; margin-top: 6px; text-decoration: none; }
 .quiz-admin__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .quiz-admin__item { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
 .quiz-admin__item-head { display: flex; align-items: flex-start; gap: 8px; }
