@@ -34,7 +34,6 @@ export function QuizPage() {
       <section className="quiz-stage">
         <span className="quiz-stage__eyebrow">اختبار الدرس</span>
         <h2>{lesson.title}</h2>
-        <p>اختبر ما تعلمته في الدرس، وارجع للدرس متى احتجت إلى مراجعة أي جزء.</p>
         <QuizPlayer videoId={lesson.id} lessonParam={false} empty={unavailable} />
         <Link className="ghost-button quiz-page__back" to={lessonLink}>→ ارجع للدرس</Link>
       </section>
