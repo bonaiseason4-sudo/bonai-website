@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAsync } from '../../hooks/useAsync'
 import { useAuth } from '../../hooks/useAuth'
@@ -24,6 +24,20 @@ export function QuizPlayer({ videoId, empty = null, lessonParam = true }: { vide
   const { data, loading, error, reload } = useAsync<StudentQuiz | null>(() => (userId ? getQuiz(videoId) : Promise.resolve(null)), [videoId, userId])
   // What the last submit returned, shown until the next load.
   const [submitted, setSubmitted] = useState<StudentQuiz | null>(null)
+  const playerRef = useRef<HTMLDivElement>(null)
+
+  // Right after submitting, go up to the quiz's top so the score is the first thing seen.
+  // Waits a moment: the confirm dialog is still closing (it locks the page's scrolling while open).
+  // Instant, not smooth: a smooth scroll up a long quiz stops halfway on phones.
+  useEffect(() => {
+    if (!submitted) return
+    const timer = window.setTimeout(() => {
+      const player = playerRef.current
+      const target = player?.closest<HTMLElement>('.quiz-stage') ?? player
+      target?.scrollIntoView({ behavior: 'instant', block: 'start' })
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [submitted])
 
   // Demo mode has no accounts and no quizzes.
   if (!available || authLoading) return null
@@ -51,7 +65,7 @@ export function QuizPlayer({ videoId, empty = null, lessonParam = true }: { vide
   else if (current) body = <QuizForm key={current.quiz.id} quiz={current.quiz} onSubmitted={setSubmitted} onStale={() => { setSubmitted(null); reload() }} />
 
   if (!body && !adminPanel) return empty
-  return <div className="quiz-player">{body}{adminPanel}</div>
+  return <div className="quiz-player" ref={playerRef}>{body}{adminPanel}</div>
 }
 
 function QuizForm({ quiz, onSubmitted, onStale }: { quiz: Quiz; onSubmitted: (result: StudentQuiz) => void; onStale: () => void }) {

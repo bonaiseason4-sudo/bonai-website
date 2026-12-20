@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { QuizPlayer } from '../components/quiz/QuizPlayer'
 import { StatePanel } from '../components/StatePanel'
@@ -11,8 +10,6 @@ export function QuizPage() {
   const { id = '', videoId = '' } = useParams()
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin'
-  // Coming from the lesson's attachments (low on the page): start at the top.
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [videoId])
   const { data, loading, error } = useAsync(
     () => Promise.all([getPlaylist(id, isAdmin), getPlaylistVideos(id, isAdmin)]),
     [id, isAdmin],

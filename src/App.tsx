@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { ScrollToTop } from './components/ScrollToTop'
 import { AuthProvider } from './context/AuthProvider'
 import { CelebrationProvider } from './context/CelebrationProvider'
 import { ProgressProvider } from './context/ProgressProvider'
@@ -19,6 +20,7 @@ export default function App() {
         <ProgressProvider>
           <ToastProvider>
             <BrowserRouter>
+              <ScrollToTop />
               <Routes>
                 <Route element={<Layout />}>
                   <Route path="/" element={<HomePage />} />

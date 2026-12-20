@@ -218,6 +218,8 @@ button.quiz-option:hover { border-color: #9fc4b5; transform: translateY(-1px); }
 .attachment-card--lesson-quiz .attachment-icon { background: #56317e; font-size: 1.25rem; }
 .attachment-card--lesson-quiz .attachment-copy strong { color: #4a286e; }
 .quiz-page .quiz-stage { margin-top: 12px; }
+/* Below the sticky header when the page scrolls up to the score after submitting. */
+.quiz-stage, .quiz-player { scroll-margin-top: 100px; }
 .quiz-page .quiz-stage .state-panel { width: 100%; }
 .quiz-page__back { display: inline-flex; align-items: center; margin-top: 6px; text-decoration: none; }
 .quiz-admin__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
