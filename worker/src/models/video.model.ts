@@ -15,9 +15,13 @@ export interface VideoRow {
   attend_from: string | null
   attend_until: string | null
   created_at: string
+  // Only in playlist lesson lists: the lesson's quiz, if any. Students get quiz_id only for a shown quiz
+  // with questions; admins get every quiz and quiz_active.
+  quiz_id?: string | null
+  quiz_active?: number | null
 }
 
-export type VideoInput = Omit<VideoRow, 'created_at'>
+export type VideoInput = Omit<VideoRow, 'created_at' | 'quiz_id' | 'quiz_active'>
 
 export type AttendableLesson = Pick<VideoRow, 'id' | 'playlist_id' | 'attend_from' | 'attend_until'>
 
@@ -31,7 +35,10 @@ export const VideoModel = {
   async findActiveByPlaylist(playlistId: string): Promise<VideoRow[]> {
     const { results } = await db
       .prepare(
-        `SELECT v.* FROM videos v
+        `SELECT v.*,
+           (SELECT q.id FROM quizzes q WHERE q.video_id = v.id AND q.is_active = 1
+              AND EXISTS (SELECT 1 FROM quiz_questions qq WHERE qq.quiz_id = q.id)) AS quiz_id
+         FROM videos v
          JOIN playlists p ON p.id = v.playlist_id
          WHERE v.playlist_id = ? AND v.is_active = 1 AND p.is_active = 1
          ORDER BY v.sort_order, v.created_at`,
@@ -43,7 +50,14 @@ export const VideoModel = {
 
   // Admin: includes hidden videos.
   async findAllByPlaylist(playlistId: string): Promise<VideoRow[]> {
-    const { results } = await db.prepare('SELECT * FROM videos WHERE playlist_id = ? ORDER BY sort_order, created_at').bind(playlistId).all<VideoRow>()
+    const { results } = await db
+      .prepare(
+        `SELECT v.*, q.id AS quiz_id, q.is_active AS quiz_active FROM videos v
+         LEFT JOIN quizzes q ON q.video_id = v.id
+         WHERE v.playlist_id = ? ORDER BY v.sort_order, v.created_at`,
+      )
+      .bind(playlistId)
+      .all<VideoRow>()
     return results
   },
 

@@ -24,6 +24,10 @@ export interface Video {
   // Attendance window (ISO UTC). Both null: the lesson is outside the streak.
   attend_from: string | null
   attend_until: string | null
+  // The lesson's in-site quiz (a card in its attachments). Students get it only when it is shown and has questions.
+  quiz_id?: string | null
+  // Admins only: whether students can see that quiz.
+  quiz_active?: boolean | null
 }
 
 export type AttachmentType = 'PDF' | 'POWERPOINT' | 'WORD' | 'SPREADSHEET' | 'GOOGLE_FORM' | 'GEMINI_QUIZ' | 'LINK' | 'OTHER'

@@ -23,6 +23,8 @@ export interface Quiz {
   id: string
   video_id: string
   playlist_id: string
+  // After submitting, and for admins: false = hidden from students.
+  is_active?: boolean
   questions: QuizQuestion[]
 }
 

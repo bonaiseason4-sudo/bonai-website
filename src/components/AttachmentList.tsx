@@ -18,12 +18,17 @@ interface AttachmentListProps {
   // Admin only: the ⋮ menu for each attachment, and the add tile after the cards.
   renderMenu?: (attachment: Attachment) => ReactNode
   footer?: ReactNode
+  // Shown before the attachments, e.g. the lesson's quiz card; leadingCount is how many items it adds to the count.
+  leading?: ReactNode
+  leadingCount?: number
 }
 
-export function AttachmentList({ attachments, quizOnly = false, renderMenu, footer }: AttachmentListProps) {
-  if (!attachments.length && !footer) return null
+export function AttachmentList({ attachments, quizOnly = false, renderMenu, footer, leading, leadingCount = 0 }: AttachmentListProps) {
+  if (!attachments.length && !footer && !leading) return null
+  const count = attachments.length + leadingCount
 
   const cards = <div className={`attachment-grid ${quizOnly ? 'attachment-grid--quiz' : ''}`}>
+    {leading}
     {attachments.map((attachment) => {
       const meta = attachmentMeta[attachment.file_type] ?? attachmentMeta.OTHER
       const menu = renderMenu?.(attachment)
@@ -41,7 +46,7 @@ export function AttachmentList({ attachments, quizOnly = false, renderMenu, foot
 
   return (
     <section className="attachments" aria-label="مرفقات الدرس">
-      <div className="attachments__heading"><span>مرفقات الدرس</span><small>{attachments.length} {attachments.length === 1 ? 'مرفق' : 'مرفقات'}</small></div>
+      <div className="attachments__heading"><span>مرفقات الدرس</span><small>{count} {count === 1 ? 'مرفق' : 'مرفقات'}</small></div>
       {cards}
     </section>
   )

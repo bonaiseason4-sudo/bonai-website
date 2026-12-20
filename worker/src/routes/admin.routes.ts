@@ -27,6 +27,7 @@ adminRoutes.delete('/attachments/:id', AdminAttachmentController.destroy)
 
 adminRoutes.get('/videos/:id/quiz', AdminQuizController.show)
 adminRoutes.post('/videos/:id/quiz', AdminQuizController.create)
+adminRoutes.patch('/quizzes/:id', AdminQuizController.update)
 adminRoutes.delete('/quizzes/:id', AdminQuizController.destroy)
 adminRoutes.post('/quizzes/:id/questions', AdminQuizController.addQuestion)
 adminRoutes.put('/questions/:id', AdminQuizController.updateQuestion)

@@ -88,6 +88,10 @@ Badges
 - `/achievements` album: earned in color with date, locked grey with progress "x من y". Badge celebration shows once (seen_at), also for badges earned while away; queued after the streak celebration.
 - No leaderboard for now (owner agreed: kids compete with themselves).
 
+Quizzes
+- A quiz sits on a lesson: a «اختبار الدرس» card first in its attachments opens one shared page `/playlist/:id/quiz/:videoId` (questions from the API). Old-style quiz rows (`is_quiz`) still work in-page.
+- `quizzes.is_active` (migration 0007): quizzes created in the site start hidden; the admin presses «إظهار للطلاب» on the quiz page. Admins see a "مخفي" badge on the card and a «إضافة اختبار» tile on lessons without one.
+
 ## 6. How to run, test, deploy
 
 ```bash
