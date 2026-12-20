@@ -78,7 +78,7 @@ export function QuizAdminPanel({ videoId, onChanged }: { videoId: string; onChan
         <span>{current.questions.length} {current.questions.length === 1 ? 'سؤال' : 'أسئلة'} · للمشرفين فقط</span>
       </div>
       <div className={`quiz-admin__visibility ${shown ? 'is-shown' : ''}`}>
-        <span>{shown ? (current.questions.length ? 'ظاهر للطلاب ✅' : 'ظاهر، لكن الطلاب مش هيشوفوه لحد ما تضيف أسئلة') : 'مخفي عن الطلاب 🙈'}</span>
+        <span>{shown ? (current.questions.length ? 'ظاهر للطلاب' : 'ظاهر، لكن الطلاب مش هيشوفوه لحد ما تضيف أسئلة') : 'مخفي عن الطلاب'}</span>
         <button type="button" className="ghost-button" onClick={() => handleToggle(current.id, !shown)} disabled={toggling}>
           {toggling ? 'جارٍ الحفظ...' : shown ? 'إخفاء' : 'إظهار للطلاب'}
         </button>

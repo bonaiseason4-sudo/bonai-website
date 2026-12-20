@@ -85,7 +85,7 @@ INSERT INTO quiz_options (id, question_id, text, is_correct, comment, sort_order
 
 -- 11
 INSERT INTO quiz_questions (id, quiz_id, text, comment, weight, sort_order) VALUES
-('TAHARA_01_Q11', 'QUIZ_TAHARA_01', 'الماء الطاهر يمكن استخدامه في زوال الخبث', 'الماء الطاهر طاهر في نفسه لكنه غير مطهِّر لغيره، فلا يرفع الحدث ولا يزيل الخبث على المذهب، والذي يطهِّر هو الماء الطهور.', 1, 11);
+('TAHARA_01_Q11', 'QUIZ_TAHARA_01', 'الماء الطاهر يمكن استخدامه في زوال الخبث', 'العبرة في إزالة الخبث بزوال النجاسة، فبأي شيء زالت طهر المكان، ومنه الماء الطاهر. أما رفع الحدث فلا يصح إلا بالماء الطهور.', 1, 11);
 INSERT INTO quiz_options (id, question_id, text, is_correct, comment, sort_order) VALUES
-('TAHARA_01_Q11_A', 'TAHARA_01_Q11', 'صح', 0, NULL, 0),
-('TAHARA_01_Q11_B', 'TAHARA_01_Q11', 'خطأ', 1, NULL, 1);
+('TAHARA_01_Q11_A', 'TAHARA_01_Q11', 'صح', 1, NULL, 0),
+('TAHARA_01_Q11_B', 'TAHARA_01_Q11', 'خطأ', 0, NULL, 1);
