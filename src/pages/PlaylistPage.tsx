@@ -5,6 +5,7 @@ import { AdminEditor, type EditorResult, type EditorState } from '../components/
 import { AdminMenu } from '../components/admin/AdminMenu'
 import { attachmentValues, nextSortOrder, playlistValues, videoValues } from '../components/admin/entityForms'
 import { AttendanceButtons } from '../components/attendance/AttendanceButtons'
+import { QuizPlayer } from '../components/quiz/QuizPlayer'
 import { StatePanel } from '../components/StatePanel'
 import { AttachmentList } from '../components/AttachmentList'
 import { VideoList } from '../components/VideoList'
@@ -103,7 +104,7 @@ export function PlaylistPage() {
             {selectedVideo && !selectedIsQuiz && <VideoPlayer video={selectedVideo} />}
             {selectedVideo && !selectedIsQuiz && <div className="current-video-copy"><span>الدرس {lessonVideos.findIndex((v) => v.id === selectedVideo.id) + 1} من {lessonVideos.length}</span><h2>{selectedVideo.title}</h2>{selectedVideo.is_active && renderAttendance?.(selectedVideo, 'large')}<p>{selectedVideo.description || 'استمتع بالدرس، ثم انتقل للدرس التالي من القائمة.'}</p></div>}
             {selectedVideo && selectedIsQuiz
-              ? <section className="quiz-stage"><span className="quiz-stage__eyebrow">اختبار تفاعلي</span><h2>{selectedVideo.title}</h2><p>{selectedVideo.description || 'اختبر ما تعلمته في هذه السلسلة، وارجع إلى الدروس متى احتجت إلى مراجعة أي جزء.'}</p><AttachmentList attachments={attachments ?? []} quizOnly renderMenu={attachmentMenu} footer={addAttachmentTile} /></section>
+              ? <section className="quiz-stage"><span className="quiz-stage__eyebrow">اختبار تفاعلي</span><h2>{selectedVideo.title}</h2><p>{selectedVideo.description || 'اختبر ما تعلمته في هذه السلسلة، وارجع إلى الدروس متى احتجت إلى مراجعة أي جزء.'}</p><QuizPlayer videoId={selectedVideo.id} /><AttachmentList attachments={attachments ?? []} quizOnly renderMenu={attachmentMenu} footer={addAttachmentTile} /></section>
               : <AttachmentList attachments={attachments ?? []} renderMenu={attachmentMenu} footer={addAttachmentTile} />}
           </div>
           <aside className="lessons-panel"><div className="lessons-panel__header"><div><span>دروس السلسلة</span><strong>{lessonVideos.length} {lessonVideos.length === 1 ? 'درس' : 'دروس'}</strong></div><span aria-hidden="true">☰</span></div><VideoList videos={videos} activeId={selectedVideo?.id ?? ''} onSelect={(video: Video) => { setSelectedId(video.id); window.scrollTo({ top: 0, behavior: 'smooth' }) }} renderAttendance={renderAttendance} renderMenu={videoMenu} showWindow={isAdmin} footer={addVideoTile} /></aside>

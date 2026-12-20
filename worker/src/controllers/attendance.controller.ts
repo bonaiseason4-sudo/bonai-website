@@ -23,7 +23,8 @@ export const AttendanceController = {
     const videoId = typeof req.body?.video_id === 'string' ? req.body.video_id : ''
     const kind = req.body?.kind
 
-    const { lessons, marks } = await ProgressService.load(user.id)
+    const data = await ProgressService.load(user.id)
+    const { lessons, marks } = data
     const lesson = lessons.find((item) => item.id === videoId)
     if (!lesson) return fail(res, 404, 'NOT_FOUND', 'Lesson not found')
     if (!ATTENDANCE_KINDS.includes(kind)) return fail(res, 400, 'INVALID_KIND', 'kind must be LIVE or RECORDED')
@@ -35,9 +36,9 @@ export const AttendanceController = {
     }
     if (isLocked(marks.find((item) => item.video_id === lesson.id), lesson.attend_until, now)) return fail(res, 409, 'LOCKED', LOCKED_MESSAGE)
 
-    const before = ProgressService.compute(user, lessons, marks, now)
+    const before = ProgressService.compute(user, data, now)
     const saved = await AttendanceModel.upsert(user.id, lesson.id, kind, now)
-    const after = ProgressService.compute(user, lessons, [...marks.filter((item) => item.video_id !== lesson.id), saved], now)
+    const after = ProgressService.compute(user, { ...data, marks: [...marks.filter((item) => item.video_id !== lesson.id), saved] }, now)
     const attendance = attendanceView(saved, lesson.attend_until)
     // Badges come after the streak events: the site celebrates them once the streak celebration closes.
     const badges = await BadgeService.evaluate(user, after, now)

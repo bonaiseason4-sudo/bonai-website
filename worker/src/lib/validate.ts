@@ -89,3 +89,50 @@ export function phone(value: unknown): string | null {
   if (text.length > 30) throw new ValidationError('Phone must be at most 30 characters', 'INVALID_PHONE')
   return text || null
 }
+
+// Quiz questions (MCQ): 2-6 options, exactly one correct. Every problem has the code INVALID_QUESTION.
+export const QUIZ_LIMITS = { MIN_OPTIONS: 2, MAX_OPTIONS: 6, MAX_WEIGHT: 100, QUESTION_TEXT: 1000, OPTION_TEXT: 300, COMMENT: 1000 } as const
+
+function quizText(value: unknown, field: string, max: number): string {
+  const text = typeof value === 'string' ? value.trim() : ''
+  if (!text) throw new ValidationError(`${field} is required`, 'INVALID_QUESTION')
+  if (text.length > max) throw new ValidationError(`${field} must be at most ${max} characters`, 'INVALID_QUESTION')
+  return text
+}
+
+function quizComment(value: unknown): string | null {
+  if (value !== undefined && value !== null && typeof value !== 'string') throw new ValidationError('Comment must be text', 'INVALID_QUESTION')
+  const text = optionalText(value)
+  if (text && text.length > QUIZ_LIMITS.COMMENT) throw new ValidationError(`Comment must be at most ${QUIZ_LIMITS.COMMENT} characters`, 'INVALID_QUESTION')
+  return text
+}
+
+export function quizQuestion(body: Record<string, unknown>) {
+  const weight = body.weight === undefined || body.weight === null || body.weight === '' ? 1 : Number(body.weight)
+  if (!Number.isInteger(weight) || weight < 1 || weight > QUIZ_LIMITS.MAX_WEIGHT) {
+    throw new ValidationError(`weight must be a whole number from 1 to ${QUIZ_LIMITS.MAX_WEIGHT}`, 'INVALID_QUESTION')
+  }
+  const options = body.options
+  if (!Array.isArray(options) || options.length < QUIZ_LIMITS.MIN_OPTIONS || options.length > QUIZ_LIMITS.MAX_OPTIONS) {
+    throw new ValidationError(`A question needs ${QUIZ_LIMITS.MIN_OPTIONS}-${QUIZ_LIMITS.MAX_OPTIONS} options`, 'INVALID_QUESTION')
+  }
+  const parsed = options.map((option: unknown) => {
+    if (typeof option !== 'object' || option === null) throw new ValidationError('Each option must be an object', 'INVALID_QUESTION')
+    const item = option as Record<string, unknown>
+    return {
+      id: typeof item.id === 'string' && item.id ? item.id : null,
+      text: quizText(item.text, 'Option text', QUIZ_LIMITS.OPTION_TEXT),
+      comment: quizComment(item.comment),
+      is_correct: item.is_correct === true || item.is_correct === 1 ? 1 : 0,
+    }
+  })
+  if (parsed.filter((option) => option.is_correct === 1).length !== 1) throw new ValidationError('Exactly one option must be correct', 'INVALID_QUESTION')
+  if (new Set(parsed.map((option) => option.text)).size !== parsed.length) throw new ValidationError('Options must be different', 'INVALID_QUESTION')
+  return {
+    text: quizText(body.text, 'Question text', QUIZ_LIMITS.QUESTION_TEXT),
+    comment: quizComment(body.comment),
+    weight,
+    sort_order: sortOrder(body.sort_order),
+    options: parsed,
+  }
+}

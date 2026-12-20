@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { AdminAttachmentController, AdminPlaylistController, AdminVideoController } from '../controllers/admin.controller'
+import { AdminQuizController } from '../controllers/quiz.controller'
 import { requireAuth, requireRole } from '../middleware/auth'
 
 // Everything here needs a logged-in admin. Reads include hidden lessons and attachments;
@@ -23,3 +24,10 @@ adminRoutes.get('/videos/:id/attachments', AdminVideoController.attachments)
 adminRoutes.post('/attachments', AdminAttachmentController.create)
 adminRoutes.put('/attachments/:id', AdminAttachmentController.update)
 adminRoutes.delete('/attachments/:id', AdminAttachmentController.destroy)
+
+adminRoutes.get('/videos/:id/quiz', AdminQuizController.show)
+adminRoutes.post('/videos/:id/quiz', AdminQuizController.create)
+adminRoutes.delete('/quizzes/:id', AdminQuizController.destroy)
+adminRoutes.post('/quizzes/:id/questions', AdminQuizController.addQuestion)
+adminRoutes.put('/questions/:id', AdminQuizController.updateQuestion)
+adminRoutes.delete('/questions/:id', AdminQuizController.destroyQuestion)

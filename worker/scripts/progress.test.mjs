@@ -15,8 +15,8 @@ const live = (id, day) => ({ video_id: id, kind: 'LIVE', marked_at: at(day) })
 const recorded = (id, day) => ({ video_id: id, kind: 'RECORDED', marked_at: at(day) })
 
 // By default the student registered long before every lesson and every window has closed.
-function progress({ lessons, marks = [], created = at(-365), now = at(365) }) {
-  return computeProgress({ lessons, marks, userCreatedAt: created, now })
+function progress({ lessons, marks = [], quizAttempts, created = at(-365), now = at(365) }) {
+  return computeProgress({ lessons, marks, quizAttempts, userCreatedAt: created, now })
 }
 
 // n lessons closing on days start, start + 1, ...; each marked LIVE a day before it closes.
@@ -52,6 +52,7 @@ describe('RULES', () => {
       LIVES_PER_FREEZE: 4,
       MAX_FREEZES: 2,
       LATE_POINTS: 5,
+      QUIZ_POINTS_PER_MARK: 5,
       DEFAULT_WINDOW_DAYS: 7,
     })
   })
@@ -269,7 +270,7 @@ describe('computeProgress: pending lessons', () => {
     const result = progress({ lessons: [...series.lessons, lesson('open', 12)], marks: series.marks, now: at(10) })
     assert.equal(result.run, 2)
     assert.equal(result.points, 21)
-    assert.deepEqual(result.playlist_progress, { p1: { marked: 2, total: 3, live_on_time: 2 } })
+    assert.deepEqual(result.playlist_progress, { p1: { marked: 2, total: 3, live_on_time: 2, quiz_score: 0, quiz_max_score: 0 } })
   })
 
   test('an open window with an on-time mark counts right away', () => {
@@ -328,7 +329,7 @@ describe('computeProgress: playlist_progress', () => {
     // A mark on a lesson that isn't listed (hidden, quiz or deleted) is ignored.
     const marks = [recorded('f', 1), recorded('late', 9), live('ghost', 1)]
     const result = progress({ lessons, marks })
-    assert.deepEqual(result.playlist_progress, { p1: { marked: 2, total: 3, live_on_time: 0 }, p2: { marked: 0, total: 2, live_on_time: 0 } })
+    assert.deepEqual(result.playlist_progress, { p1: { marked: 2, total: 3, live_on_time: 0, quiz_score: 0, quiz_max_score: 0 }, p2: { marked: 0, total: 2, live_on_time: 0, quiz_score: 0, quiz_max_score: 0 } })
     assert.equal(result.points, 10 + 5)
     assert.equal(result.total_live_on_time, 0)
   })
@@ -345,14 +346,52 @@ describe('computeProgress: playlist_progress', () => {
     ]
     const marks = [live('on', 1), live('edge', 3), live('late', 5), recorded('rec', 4), live('free', 400), recorded('freeRec', 1), live('open', 9)]
     const result = progress({ lessons, marks, now: at(10) })
-    assert.deepEqual(result.playlist_progress, { p1: { marked: 5, total: 5, live_on_time: 3 }, p2: { marked: 2, total: 2, live_on_time: 1 } })
+    assert.deepEqual(result.playlist_progress, { p1: { marked: 5, total: 5, live_on_time: 3, quiz_score: 0, quiz_max_score: 0 }, p2: { marked: 2, total: 2, live_on_time: 1, quiz_score: 0, quiz_max_score: 0 } })
     // The streak count still leaves out the lesson without a window.
     assert.equal(result.total_live_on_time, 3)
   })
 
   test('a playlist attended fully LIVE on time has live_on_time equal to total', () => {
     const result = progress(liveSeries(6))
-    assert.deepEqual(result.playlist_progress, { p1: { marked: 6, total: 6, live_on_time: 6 } })
+    assert.deepEqual(result.playlist_progress, { p1: { marked: 6, total: 6, live_on_time: 6, quiz_score: 0, quiz_max_score: 0 } })
+  })
+})
+
+describe('computeProgress: quizzes', () => {
+  const attempt = (playlist, score, maxScore) => ({ playlist_id: playlist, score, max_score: maxScore, points: score * RULES.QUIZ_POINTS_PER_MARK })
+
+  test('no attempts: quiz counts are 0 and points unchanged', () => {
+    const result = progress({ lessons: [freeLesson('f')], marks: [recorded('f', 1)] })
+    assert.equal(result.points, 10)
+    assert.deepEqual(result.playlist_progress.p1, { marked: 1, total: 1, live_on_time: 0, quiz_score: 0, quiz_max_score: 0 })
+  })
+
+  test('adds the frozen attempt points and per-playlist scores', () => {
+    const lessons = [freeLesson('f', 'p1'), freeLesson('g', 'p2')]
+    const result = progress({ lessons, marks: [recorded('f', 1)], quizAttempts: [attempt('p1', 7, 10), attempt('p1', 2, 3), attempt('p2', 0, 4)] })
+    assert.equal(result.points, 10 + 35 + 10)
+    assert.deepEqual(result.playlist_progress.p1, { marked: 1, total: 1, live_on_time: 0, quiz_score: 9, quiz_max_score: 13 })
+    assert.deepEqual(result.playlist_progress.p2, { marked: 0, total: 1, live_on_time: 0, quiz_score: 0, quiz_max_score: 4 })
+  })
+
+  test('uses the stored points, not today\'s rule', () => {
+    const result = progress({ lessons: [], quizAttempts: [{ playlist_id: 'p1', score: 3, max_score: 3, points: 12 }] })
+    assert.equal(result.points, 12)
+  })
+
+  test('a playlist with quizzes only still gets an entry', () => {
+    const result = progress({ lessons: [], quizAttempts: [attempt('q', 1, 2)] })
+    assert.deepEqual(result.playlist_progress, { q: { marked: 0, total: 0, live_on_time: 0, quiz_score: 1, quiz_max_score: 2 } })
+  })
+
+  test('quizzes never touch the streak', () => {
+    const series = liveSeries(3)
+    const without = progress(series)
+    const withQuiz = progress({ ...series, quizAttempts: [attempt('p1', 4, 5)] })
+    assert.equal(withQuiz.run, without.run)
+    assert.equal(withQuiz.freezes, without.freezes)
+    assert.equal(withQuiz.total_live_on_time, without.total_live_on_time)
+    assert.equal(withQuiz.points, without.points + 20)
   })
 })
 

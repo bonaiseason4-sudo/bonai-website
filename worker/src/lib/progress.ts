@@ -10,6 +10,8 @@ export const RULES = {
   LIVES_PER_FREEZE: 4,
   MAX_FREEZES: 2,
   LATE_POINTS: 5,
+  // A quiz gives this for every mark scored (a question is worth its weight in marks; one attempt per quiz).
+  QUIZ_POINTS_PER_MARK: 5,
   // Used by the admin form as the default window for a new lesson.
   DEFAULT_WINDOW_DAYS: 7,
 } as const
@@ -29,10 +31,21 @@ export interface ProgressMark {
   marked_at: string
 }
 
+// A submitted quiz, scored when it was submitted (later edits to the quiz never change it).
+export interface ProgressQuizAttempt {
+  playlist_id: string
+  // Sum of the weights of the questions answered right, out of the sum of all weights.
+  score: number
+  max_score: number
+  points: number
+}
+
 export interface ProgressInput {
   // Only active, non-quiz lessons of active playlists.
   lessons: ProgressLesson[]
   marks: ProgressMark[]
+  // Only quizzes of active playlists. Their points add to the total and never touch the streak.
+  quizAttempts?: ProgressQuizAttempt[]
   userCreatedAt: string
   now: string
 }
@@ -43,6 +56,9 @@ export interface PlaylistProgress {
   // LIVE marks made in time, for the playlist badges. Unlike total_live_on_time, a LIVE mark on a lesson
   // without a window counts too: every lesson of the playlist can make it to gold.
   live_on_time: number
+  // Marks scored and possible marks over the student's submitted quizzes of this playlist.
+  quiz_score: number
+  quiz_max_score: number
 }
 
 export interface Progress {
@@ -80,7 +96,11 @@ function multiplierFor(run: number): number {
   return 1 + RULES.MULTIPLIER_STEP * Math.min(run, RULES.MAX_LEVEL)
 }
 
-export function computeProgress({ lessons, marks, userCreatedAt, now }: ProgressInput): Progress {
+function emptyPlaylist(): PlaylistProgress {
+  return { marked: 0, total: 0, live_on_time: 0, quiz_score: 0, quiz_max_score: 0 }
+}
+
+export function computeProgress({ lessons, marks, quizAttempts = [], userCreatedAt, now }: ProgressInput): Progress {
   const markByLesson = new Map(marks.map((mark) => [mark.video_id, mark]))
   const createdAt = iso(userCreatedAt)
   const current = iso(now)
@@ -95,7 +115,7 @@ export function computeProgress({ lessons, marks, userCreatedAt, now }: Progress
 
   for (const lesson of lessons) {
     const mark = markByLesson.get(lesson.id)
-    const counts = (playlistProgress[lesson.playlist_id] ??= { marked: 0, total: 0, live_on_time: 0 })
+    const counts = (playlistProgress[lesson.playlist_id] ??= emptyPlaylist())
     counts.total += 1
     if (mark) counts.marked += 1
     if (mark?.kind === 'LIVE' && isOnTime(mark.marked_at, lesson.attend_until)) counts.live_on_time += 1
@@ -138,6 +158,13 @@ export function computeProgress({ lessons, marks, userCreatedAt, now }: Progress
     // A miss: a shield absorbs it, otherwise the run starts over. Earned points are never taken back.
     if (freezes > 0) freezes -= 1
     else run = 0
+  }
+
+  for (const attempt of quizAttempts) {
+    const counts = (playlistProgress[attempt.playlist_id] ??= emptyPlaylist())
+    counts.quiz_score += attempt.score
+    counts.quiz_max_score += attempt.max_score
+    points += attempt.points
   }
 
   return {

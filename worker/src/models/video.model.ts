@@ -67,16 +67,24 @@ export const VideoModel = {
     return row!
   },
 
-  // Changing the id cascades to the video's attachments (ON UPDATE CASCADE).
+  // Changing the id cascades to the video's attachments and quiz (ON UPDATE CASCADE). Moving the video to
+  // another playlist moves its quiz (and the quiz's scores) with it, in the same batch.
   async update(id: string, data: VideoInput): Promise<VideoRow | null> {
-    return db
-      .prepare(
-        `UPDATE videos SET id = ?, playlist_id = ?, title = ?, description = ?, drive_file_id = ?, video_url = ?, video_source = ?, sort_order = ?, is_active = ?, is_quiz = ?,
-             attend_from = ?, attend_until = ?
-         WHERE id = ? RETURNING *`,
-      )
-      .bind(...values(data), id)
-      .first<VideoRow>()
+    const [updated] = await db.batch([
+      db
+        .prepare(
+          `UPDATE videos SET id = ?, playlist_id = ?, title = ?, description = ?, drive_file_id = ?, video_url = ?, video_source = ?, sort_order = ?, is_active = ?, is_quiz = ?,
+               attend_from = ?, attend_until = ?
+           WHERE id = ? RETURNING *`,
+        )
+        .bind(...values(data), id),
+      db.prepare('UPDATE quizzes SET playlist_id = ? WHERE video_id = ?').bind(data.playlist_id, data.id),
+    ])
+    return (updated.results[0] as VideoRow | undefined) ?? null
+  },
+
+  async findById(id: string): Promise<VideoRow | null> {
+    return db.prepare('SELECT * FROM videos WHERE id = ?').bind(id).first<VideoRow>()
   },
 
   // Deletes the video's attachments too (ON DELETE CASCADE).

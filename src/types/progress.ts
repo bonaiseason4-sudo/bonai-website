@@ -15,6 +15,9 @@ export interface PlaylistProgress {
   total: number
   // Lessons attended live and on time (a live mark on a lesson with no window counts).
   live_on_time: number
+  // Marks scored and possible marks over the student's submitted quizzes of this playlist.
+  quiz_score: number
+  quiz_max_score: number
 }
 
 // Computed by the API from scratch on every request; the frontend only displays it.

@@ -16,6 +16,14 @@ export function progressOrder(progress: Progress): number {
   return sentOrder.get(progress) ?? 0
 }
 
+// For other requests that answer with a progress (e.g. submitting a quiz), so it is ordered with the rest.
+export async function withProgressOrder<T extends { progress: Progress }>(request: () => Promise<T>): Promise<T> {
+  const order = ++requestsSent
+  const result = await request()
+  stamp(result.progress, order)
+  return result
+}
+
 export async function markAttendance(videoId: string, kind: AttendanceKind): Promise<MarkAttendanceResult> {
   const order = ++requestsSent
   const result = await apiRequest<MarkAttendanceResult>('/api/attendance', { method: 'POST', body: { video_id: videoId, kind } })

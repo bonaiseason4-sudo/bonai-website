@@ -33,12 +33,31 @@
 //      400 INVALID_BODY unless badge_ids is a list of at most 50 strings
 // Badge JSON: {id, title, description, icon, color, tier, is_secret, earned_at, seen, progress: {current, target} | null}
 //
+// Quizzes (Bearer token, never cached). MCQ, one correct option per question, one attempt per student per quiz.
+// A quiz sits on a quiz row (videos.is_quiz = 1) but its score belongs to the playlist. Each question is worth
+// `weight` marks; points = score × RULES.QUIZ_POINTS_PER_MARK, frozen at submit time.
+// GET  /api/videos/:id/quiz  -> {quiz, attempt}  before submitting: quiz {id, video_id, playlist_id,
+//      questions: [{id, text, weight, options: [{id, text}]}]}, attempt null; after: questions also carry comment,
+//      sort_order and options {id, text, comment, is_correct}, attempt {correct, total, score, max_score, points,
+//      submitted_at, answers: {question_id: option_id}}. 404 NOT_FOUND: no active quiz there, or no questions yet
+// POST /api/quizzes/:id/submit  {answers: {question_id: option_id}} -> {attempt, quiz (full), progress, events, points_gained}
+//      400 INVALID_BODY (bad shape, unknown question or option), 400 INCOMPLETE (a question unanswered),
+//      409 ALREADY_SUBMITTED; events are {type: 'BADGE_EARNED', badge}
+//
 // Admin only (Bearer token of a user with role 'admin'); reads include hidden lessons/attachments, not hidden playlists:
 // GET  /api/admin/playlists | /api/admin/playlists/:id | /api/admin/playlists/:id/videos | /api/admin/videos/:id/attachments
 // POST /api/admin/{playlists|videos|attachments}         create (the body carries the ID)
 // PUT  /api/admin/{playlists|videos|attachments}/:id     replace; may change the ID
 // DELETE /api/admin/{playlists|videos|attachments}/:id   delete, including children
 // Videos carry attend_from and attend_until (ISO dates, both or neither; '' or null = outside the streak), 400 INVALID_WINDOW
+// GET    /api/admin/videos/:id/quiz          -> {quiz}  full quiz (correct answers, comments) or null
+// POST   /api/admin/videos/:id/quiz          -> 201 {quiz}  id QUIZ_<video id>; 400 NOT_QUIZ, 409 QUIZ_EXISTS
+// DELETE /api/admin/quizzes/:id              deletes its questions and the students' attempts
+// POST   /api/admin/quizzes/:id/questions    {text, comment?, weight? (1-100, default 1), sort_order?,
+//        options: [{id?, text, comment?, is_correct}]} -> 201 {question}; 2-6 options, exactly one correct,
+//        else 400 INVALID_QUESTION
+// PUT    /api/admin/questions/:id            same body -> {question}; an option sent with its id is kept
+// DELETE /api/admin/questions/:id            -> 204 (old attempts keep their score)
 
 import { httpServerHandler } from 'cloudflare:node'
 import { app } from './app'

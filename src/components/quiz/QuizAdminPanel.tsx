@@ -1,0 +1,243 @@
+import { useId, useState, type FormEvent } from 'react'
+import { useAsync } from '../../hooks/useAsync'
+import { marksText } from '../../lib/progressText'
+import { adminQuizErrorMessage, createQuiz, deleteQuestion, getAdminQuiz, saveQuestion } from '../../services/quizService'
+import type { QuizQuestion } from '../../types/quiz'
+import { AddTile } from '../admin/AddTile'
+import { AdminMenu } from '../admin/AdminMenu'
+import { Modal } from '../admin/Modal'
+import { CheckIcon } from './quizIcons'
+
+const MIN_OPTIONS = 2
+const MAX_OPTIONS = 6
+const MAX_WEIGHT = 100
+
+type Dialog = { mode: 'create' } | { mode: 'edit'; question: QuizQuestion } | { mode: 'delete'; question: QuizQuestion } | null
+
+// Admins only: create the quiz of a quiz row and manage its questions (with the right answers visible).
+export function QuizAdminPanel({ videoId, onChanged }: { videoId: string; onChanged: () => void }) {
+  const { data: quiz, loading, error, reload } = useAsync(() => getAdminQuiz(videoId), [videoId])
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
+  const current = quiz?.video_id === videoId ? quiz : null
+
+  function changed() {
+    setDialog(null)
+    reload()
+    onChanged()
+  }
+
+  async function handleCreate() {
+    setCreating(true)
+    setCreateError(null)
+    try {
+      await createQuiz(videoId)
+      changed()
+    } catch (failure) {
+      setCreateError(adminQuizErrorMessage(failure))
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  if (loading && !current) return null
+  if (error && !current) return <p className="form-error" role="alert">تعذّر تحميل أسئلة الاختبار للمشرف.</p>
+
+  if (!current) {
+    return (
+      <div className="quiz-admin">
+        <AddTile label={creating ? 'جارٍ الإنشاء...' : 'إنشاء اختبار'} onClick={() => !creating && handleCreate()} />
+        {createError && <p className="form-error" role="alert">{createError}</p>}
+      </div>
+    )
+  }
+
+  const nextSort = current.questions.reduce((max, question) => Math.max(max, (question.sort_order ?? 0) + 1), 1)
+  return (
+    <section className="quiz-admin" aria-label="إدارة الاختبار">
+      <div className="quiz-admin__heading">
+        <strong>إدارة الاختبار</strong>
+        <span>{current.questions.length} {current.questions.length === 1 ? 'سؤال' : 'أسئلة'} · للمشرفين فقط</span>
+      </div>
+      {current.questions.length === 0 && <p className="quiz-admin__empty">الاختبار فاضي، ضيف أول سؤال عشان يظهر للطلاب.</p>}
+      <ol className="quiz-admin__list">
+        {current.questions.map((question, index) => (
+          <li key={question.id} className="quiz-admin__item">
+            <div className="quiz-admin__item-head">
+              <p><b>{index + 1}.</b> {question.text} <span className="quiz-question__weight">({marksText(question.weight)})</span></p>
+              <AdminMenu label={question.text} onEdit={() => setDialog({ mode: 'edit', question })} onDelete={() => setDialog({ mode: 'delete', question })} />
+            </div>
+            <ul>
+              {question.options.map((option) => (
+                <li key={option.id} className={option.is_correct ? 'is-correct' : ''}>
+                  {option.is_correct && <CheckIcon size={14} />} {option.text}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+      <AddTile label="إضافة سؤال" onClick={() => setDialog({ mode: 'create' })} />
+      {dialog?.mode === 'delete' && <DeleteQuestionDialog question={dialog.question} onClose={() => setDialog(null)} onDone={changed} />}
+      {(dialog?.mode === 'create' || dialog?.mode === 'edit') && (
+        <QuestionDialog
+          key={dialog.mode === 'edit' ? dialog.question.id : 'new'}
+          quizId={current.id}
+          question={dialog.mode === 'edit' ? dialog.question : undefined}
+          defaultSort={nextSort}
+          onClose={() => setDialog(null)}
+          onDone={changed}
+        />
+      )}
+    </section>
+  )
+}
+
+interface OptionDraft {
+  key: string
+  id?: string
+  text: string
+  comment: string
+  is_correct: boolean
+}
+
+let draftKeys = 0
+const newOption = (): OptionDraft => ({ key: `new-${++draftKeys}`, text: '', comment: '', is_correct: false })
+
+function QuestionDialog({ quizId, question, defaultSort, onClose, onDone }: { quizId: string; question?: QuizQuestion; defaultSort: number; onClose: () => void; onDone: () => void }) {
+  const radioName = useId()
+  const [text, setText] = useState(question?.text ?? '')
+  const [comment, setComment] = useState(question?.comment ?? '')
+  const [weight, setWeight] = useState(String(question?.weight ?? 1))
+  const [sortOrder, setSortOrder] = useState(String(question?.sort_order ?? defaultSort))
+  const [options, setOptions] = useState<OptionDraft[]>(() =>
+    question ? question.options.map((option) => ({ key: option.id, id: option.id, text: option.text, comment: option.comment ?? '', is_correct: option.is_correct === true })) : [newOption(), newOption()],
+  )
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const update = (key: string, change: Partial<OptionDraft>) => setOptions((list) => list.map((option) => (option.key === key ? { ...option, ...change } : option)))
+  const markCorrect = (key: string) => setOptions((list) => list.map((option) => ({ ...option, is_correct: option.key === key })))
+
+  function validate(): string | null {
+    if (!text.trim()) return 'اكتب نص السؤال.'
+    const weightNumber = Number(weight)
+    if (!Number.isInteger(weightNumber) || weightNumber < 1 || weightNumber > MAX_WEIGHT) return `الدرجة لازم تكون رقم صحيح من 1 لـ ${MAX_WEIGHT}.`
+    const order = sortOrder.trim() === '' ? 0 : Number(sortOrder)
+    if (!Number.isInteger(order) || order < 0) return 'الترتيب لازم يكون رقم صحيح 0 أو أكتر.'
+    if (options.length < MIN_OPTIONS || options.length > MAX_OPTIONS) return `السؤال محتاج من ${MIN_OPTIONS} لـ ${MAX_OPTIONS} اختيارات.`
+    if (options.some((option) => !option.text.trim())) return 'اكتب نص كل الاختيارات أو احذف الفاضي.'
+    if (new Set(options.map((option) => option.text.trim())).size !== options.length) return 'في اختيارين بنفس النص.'
+    if (options.filter((option) => option.is_correct).length !== 1) return 'اختار الإجابة الصحيحة (واحدة بس).'
+    return null
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    const invalid = validate()
+    if (invalid) return setError(invalid)
+    setSaving(true)
+    setError(null)
+    try {
+      await saveQuestion(
+        quizId,
+        {
+          text: text.trim(),
+          comment: comment.trim() || null,
+          weight: Number(weight),
+          sort_order: sortOrder.trim() === '' ? 0 : Number(sortOrder),
+          options: options.map((option) => ({ id: option.id, text: option.text.trim(), comment: option.comment.trim() || null, is_correct: option.is_correct })),
+        },
+        question?.id,
+      )
+      onDone()
+    } catch (failure) {
+      setError(adminQuizErrorMessage(failure))
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal title={question ? 'تعديل السؤال' : 'إضافة سؤال'} onClose={onClose}>
+      <form className="admin-form quiz-question-form" onSubmit={handleSubmit}>
+        <label className="field">
+          <span>نص السؤال<b className="field__required"> *</b></span>
+          <textarea rows={2} value={text} required onChange={(event) => setText(event.target.value)} />
+        </label>
+        <div className="quiz-question-form__row">
+          <label className="field">
+            <span>الدرجة<b className="field__required"> *</b></span>
+            <input type="number" min={1} max={MAX_WEIGHT} step={1} value={weight} required onChange={(event) => setWeight(event.target.value)} />
+          </label>
+          <label className="field">
+            <span>الترتيب</span>
+            <input type="number" min={0} step={1} value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} />
+          </label>
+        </div>
+
+        <fieldset className="quiz-question-form__options">
+          <legend>الاختيارات (علّم الإجابة الصحيحة)</legend>
+          {options.map((option, index) => (
+            <div key={option.key} className={`quiz-option-draft ${option.is_correct ? 'is-correct' : ''}`}>
+              <div className="quiz-option-draft__head">
+                <label className="quiz-option-draft__correct">
+                  <input type="radio" name={radioName} checked={option.is_correct} onChange={() => markCorrect(option.key)} />
+                  <span>{option.is_correct ? 'الإجابة الصحيحة' : 'صحيحة؟'}</span>
+                </label>
+                <button type="button" className="quiz-option-draft__remove" onClick={() => setOptions((list) => list.filter((item) => item.key !== option.key))} disabled={options.length <= MIN_OPTIONS} aria-label={`حذف الاختيار ${index + 1}`}>حذف</button>
+              </div>
+              <input className="quiz-option-draft__text" value={option.text} placeholder={`الاختيار ${index + 1}`} aria-label={`نص الاختيار ${index + 1}`} onChange={(event) => update(option.key, { text: event.target.value })} />
+              <input className="quiz-option-draft__comment" value={option.comment} placeholder="تعليق على الاختيار (اختياري)" aria-label={`تعليق الاختيار ${index + 1}`} onChange={(event) => update(option.key, { comment: event.target.value })} />
+            </div>
+          ))}
+          {options.length < MAX_OPTIONS && <button type="button" className="ghost-button quiz-question-form__add" onClick={() => setOptions((list) => [...list, newOption()])}>+ إضافة اختيار</button>}
+        </fieldset>
+
+        <label className="field">
+          <span>تعليق يظهر بعد التسليم</span>
+          <textarea rows={2} value={comment} onChange={(event) => setComment(event.target.value)} />
+          <small className="field__hint">اختياري: شرح قصير للإجابة الصحيحة.</small>
+        </label>
+
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="admin-form__actions">
+          <button type="submit" className="primary-button" disabled={saving}>{saving ? 'جارٍ الحفظ...' : 'حفظ'}</button>
+          <button type="button" className="ghost-button" onClick={onClose}>إلغاء</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function DeleteQuestionDialog({ question, onClose, onDone }: { question: QuizQuestion; onClose: () => void; onDone: () => void }) {
+  const [error, setError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  async function handleDelete() {
+    setDeleting(true)
+    setError(null)
+    try {
+      await deleteQuestion(question.id)
+      onDone()
+    } catch (failure) {
+      setError(adminQuizErrorMessage(failure))
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <Modal title="حذف السؤال" onClose={onClose} tone="danger">
+      <div className="delete-dialog">
+        <div className="delete-dialog__icon" aria-hidden="true">🗑️</div>
+        <p>هل أنت متأكد من حذف <strong>«{question.text}»</strong>؟</p>
+        <p className="delete-dialog__warning">درجات الطلاب اللي سلّموا قبل كده مش هتتغير. لا يمكن التراجع عن هذا.</p>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="admin-form__actions">
+          <button type="button" className="danger-button" onClick={handleDelete} disabled={deleting}>{deleting ? 'جارٍ الحذف...' : 'نعم، احذف'}</button>
+          <button type="button" className="ghost-button" onClick={onClose} autoFocus>إلغاء</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
