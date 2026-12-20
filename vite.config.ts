@@ -4,8 +4,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   plugins: [react(), VitePWA({
-    // Let a new version wait until all tabs close; never interrupt a child's form.
-    registerType: 'prompt',
+    // A new version takes over as soon as it is downloaded (skipWaiting + clientsClaim), so the next page load
+    // shows it. Open pages are not reloaded, so a child's quiz or form is never interrupted.
+    registerType: 'autoUpdate',
     includeAssets: ['favicon.png', 'icons/*.png'],
     manifest: {
       id: '/',
