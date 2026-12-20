@@ -4,7 +4,8 @@
 --   npx wrangler d1 execute bunay --remote --file seed/quiz_qadaa_al_haga.sql
 -- Questions 1, 2, 3, 5, 6, 7 (سنن → آداب), 8, 9, 10 of اختبار الطهارة (03). Starts hidden: review it, then press «إظهار للطلاب».
 
-INSERT INTO quizzes (id, playlist_id, video_id, is_active, intro) VALUES ('QUIZ_QADAA_AL_HAGA', 'AL_FIQH', 'QADAA_AL_HAGA', 0, 'معنى «يُجزئ»: يكفي ويصح. يعني إذا فعلت العمل بهذه الطريقة فقد أدّيت المطلوب ولا تحتاج إلى إعادته.
+INSERT INTO quizzes (id, playlist_id, video_id, is_active, intro) VALUES ('QUIZ_QADAA_AL_HAGA', 'AL_FIQH', 'QADAA_AL_HAGA', 0, 'معنى « يُجزئ » : يكفي ويصح.
+يعني إذا فعلت العمل بهذه الطريقة فقد أدّيت المطلوب ولا تحتاج إلى إعادته.
 و«لا يُجزئ»: لا يكفي، فيجب أن تعيده بطريقة صحيحة.');
 
 -- 1

@@ -164,7 +164,7 @@ main { flex: 1; }
 .quiz-question { min-width: 0; }
 .quiz-question__title { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
 .quiz-question__title p { margin: 0; min-width: 0; flex: 1; color: var(--ink); font-weight: 800; line-height: 1.8; overflow-wrap: anywhere; }
-.quiz-question__number { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--green-soft); color: var(--green); font-weight: 800; }
+.quiz-question__number { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 800; }
 .quiz-question__weight { color: var(--brown); font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .quiz-options { display: grid; gap: 8px; }
 .quiz-option { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 52px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; text-align: start; line-height: 1.7; cursor: pointer; transition: border-color .2s ease, background .2s ease, transform .15s ease; }
