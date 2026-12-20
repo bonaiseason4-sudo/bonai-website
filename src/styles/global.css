@@ -214,9 +214,9 @@ button.quiz-option:hover { border-color: #9fc4b5; transform: translateY(-1px); }
 .quiz-intro__title { display: block; margin-bottom: 4px; font-size: .9rem; color: var(--brown); }
 .quiz-intro p { margin: 0; line-height: 1.9; white-space: pre-line; overflow-wrap: anywhere; }
 /* The lesson's quiz card (first in the attachments) and the quiz page. */
-.attachment-card--lesson-quiz { background: linear-gradient(135deg, var(--paper), #fbefd2); border-color: var(--gold-soft); }
-.attachment-card--lesson-quiz .attachment-icon { background: var(--green); font-size: 1.25rem; }
-.attachment-card--lesson-quiz .attachment-copy strong { color: var(--green); }
+.attachment-card--lesson-quiz { background: linear-gradient(135deg, #faf6ff, #f1e6fa); border-color: #e2cff2; }
+.attachment-card--lesson-quiz .attachment-icon { background: #56317e; font-size: 1.25rem; }
+.attachment-card--lesson-quiz .attachment-copy strong { color: #4a286e; }
 .quiz-page .quiz-stage { margin-top: 12px; }
 .quiz-page .quiz-stage .state-panel { width: 100%; }
 .quiz-page__back { display: inline-flex; align-items: center; margin-top: 6px; text-decoration: none; }
