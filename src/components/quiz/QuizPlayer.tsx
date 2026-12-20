@@ -87,6 +87,7 @@ function QuizForm({ quiz, onSubmitted, onStale }: { quiz: Quiz; onSubmitted: (re
 
   return (
     <form className="quiz-card" onSubmit={(event) => { event.preventDefault(); if (complete) setConfirming(true) }}>
+      <QuizIntro text={quiz.intro} />
       <ol className="quiz-questions">
         {quiz.questions.map((question, index) => (
           <li key={question.id} className="quiz-question">
@@ -136,6 +137,17 @@ function QuizForm({ quiz, onSubmitted, onStale }: { quiz: Quiz; onSubmitted: (re
   )
 }
 
+// The quiz's note above the questions: something to read, not to answer.
+export function QuizIntro({ text }: { text?: string | null }) {
+  if (!text) return null
+  return (
+    <aside className="quiz-intro" aria-label="قبل ما تبدأ">
+      <strong className="quiz-intro__title">قبل ما تبدأ</strong>
+      <p>{text}</p>
+    </aside>
+  )
+}
+
 function QuestionTitle({ question, index }: { question: QuizQuestion; index: number }) {
   return (
     <div className="quiz-question__title">
@@ -161,6 +173,7 @@ function QuizResult({ quiz, attempt }: { quiz: Quiz; attempt: QuizAttempt }) {
         {attempt.points > 0 && <span className="quiz-score__points">{plusPoints(attempt.points)} نقطة</span>}
         <p>{encouragement(attempt.score, attempt.max_score)}</p>
       </div>
+      <QuizIntro text={quiz.intro} />
       <ol className="quiz-questions">
         {quiz.questions.map((question, index) => {
           const chosen = attempt.answers[question.id]

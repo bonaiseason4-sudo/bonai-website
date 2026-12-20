@@ -1,8 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useAsync } from '../../hooks/useAsync'
 import { marksText } from '../../lib/progressText'
-import { adminQuizErrorMessage, createQuiz, deleteQuestion, getAdminQuiz, saveQuestion, setQuizActive } from '../../services/quizService'
-import type { QuizQuestion } from '../../types/quiz'
+import { adminQuizErrorMessage, createQuiz, deleteQuestion, getAdminQuiz, saveQuestion, setQuizActive, updateQuiz } from '../../services/quizService'
+import type { Quiz, QuizQuestion } from '../../types/quiz'
 import { AddTile } from '../admin/AddTile'
 import { AdminMenu } from '../admin/AdminMenu'
 import { Modal } from '../admin/Modal'
@@ -12,7 +12,7 @@ const MIN_OPTIONS = 2
 const MAX_OPTIONS = 6
 const MAX_WEIGHT = 100
 
-type Dialog = { mode: 'create' } | { mode: 'edit'; question: QuizQuestion } | { mode: 'delete'; question: QuizQuestion } | null
+type Dialog = { mode: 'intro' } | { mode: 'create' } | { mode: 'edit'; question: QuizQuestion } | { mode: 'delete'; question: QuizQuestion } | null
 
 // Admins only: create the quiz of a lesson or quiz row, manage its questions (with the right answers visible)
 // and show or hide it for students.
@@ -84,6 +84,13 @@ export function QuizAdminPanel({ videoId, onChanged }: { videoId: string; onChan
         </button>
       </div>
       {toggleError && <p className="form-error" role="alert">{toggleError}</p>}
+      <div className="quiz-admin__intro">
+        <div>
+          <span>مقدمة الاختبار</span>
+          <p className={current.intro ? '' : 'is-empty'}>{current.intro || 'مفيش مقدمة. ممكن تكتب شرح لكلمة أو تنبيه يظهر فوق الأسئلة.'}</p>
+        </div>
+        <button type="button" className="ghost-button" onClick={() => setDialog({ mode: 'intro' })}>{current.intro ? 'تعديل' : 'إضافة مقدمة'}</button>
+      </div>
       {current.questions.length === 0 && <p className="quiz-admin__empty">الاختبار فاضي، ضيف الأسئلة وبعدين اضغط «إظهار للطلاب».</p>}
       <ol className="quiz-admin__list">
         {current.questions.map((question, index) => (
@@ -103,6 +110,7 @@ export function QuizAdminPanel({ videoId, onChanged }: { videoId: string; onChan
         ))}
       </ol>
       <AddTile label="إضافة سؤال" onClick={() => setDialog({ mode: 'create' })} />
+      {dialog?.mode === 'intro' && <IntroDialog quiz={current} onClose={() => setDialog(null)} onDone={changed} />}
       {dialog?.mode === 'delete' && <DeleteQuestionDialog question={dialog.question} onClose={() => setDialog(null)} onDone={changed} />}
       {(dialog?.mode === 'create' || dialog?.mode === 'edit') && (
         <QuestionDialog
@@ -115,6 +123,45 @@ export function QuizAdminPanel({ videoId, onChanged }: { videoId: string; onChan
         />
       )}
     </section>
+  )
+}
+
+const MAX_INTRO = 2000
+
+function IntroDialog({ quiz, onClose, onDone }: { quiz: Quiz; onClose: () => void; onDone: () => void }) {
+  const [text, setText] = useState(quiz.intro ?? '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const hintId = useId()
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    setSaving(true)
+    setError(null)
+    try {
+      await updateQuiz(quiz.id, { intro: text.trim() || null })
+      onDone()
+    } catch (failure) {
+      setError(adminQuizErrorMessage(failure))
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal title="مقدمة الاختبار" onClose={() => !saving && onClose()}>
+      <form className="admin-form" onSubmit={handleSubmit}>
+        <label className="field">
+          <span>النص</span>
+          <textarea rows={5} value={text} maxLength={MAX_INTRO} aria-describedby={hintId} onChange={(event) => setText(event.target.value)} />
+          <small className="field__hint" id={hintId}>بتظهر فوق الأسئلة في مكان واضح، ومش سؤال. سيبها فاضية لو مش محتاجها.</small>
+        </label>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="admin-form__actions">
+          <button type="submit" className="primary-button" disabled={saving}>{saving ? 'جارٍ الحفظ...' : 'حفظ'}</button>
+          <button type="button" className="ghost-button" onClick={onClose} disabled={saving}>إلغاء</button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 

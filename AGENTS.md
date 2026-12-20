@@ -91,6 +91,7 @@ Badges
 Quizzes
 - A quiz sits on a lesson: a «اختبار الدرس» card first in its attachments opens one shared page `/playlist/:id/quiz/:videoId` (questions from the API). Old-style quiz rows (`is_quiz`) still work in-page.
 - `quizzes.is_active` (migration 0007): quizzes created in the site start hidden; the admin presses «إظهار للطلاب» on the quiz page. Admins see a "مخفي" badge on the card and a «إضافة اختبار» tile on lessons without one.
+- `quizzes.intro` (migration 0009): optional note shown above the questions (e.g. what «يجزئ» means); not a question. Admin edits it in «إدارة الاختبار».
 
 ## 6. How to run, test, deploy
 

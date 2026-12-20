@@ -23,6 +23,8 @@ export interface Quiz {
   id: string
   video_id: string
   playlist_id: string
+  // A note shown above the questions (e.g. what a word means). Not a question.
+  intro?: string | null
   // After submitting, and for admins: false = hidden from students.
   is_active?: boolean
   questions: QuizQuestion[]

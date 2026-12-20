@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express'
 import { RULES } from '../lib/progress'
-import { quizQuestion } from '../lib/validate'
+import { quizQuestion, ValidationError } from '../lib/validate'
 import { QuizModel, type QuizAttemptRow } from '../models/quiz.model'
 import type { UserRow } from '../models/user.model'
 import { VideoModel } from '../models/video.model'
@@ -113,11 +113,22 @@ export const AdminQuizController = {
     res.status(201).json({ quiz: quizFullView(quiz, []) })
   },
 
-  // Show or hide the quiz for students.
+  // Show or hide the quiz for students, and/or change its intro. Only the fields sent change.
   async update(req: Request<IdParams>, res: Response) {
-    const isActive = req.body?.is_active
-    if (typeof isActive !== 'boolean') return fail(res, 400, 'INVALID_BODY', 'is_active must be true or false')
-    const quiz = await QuizModel.setActive(req.params.id, isActive ? 1 : 0)
+    const body = isPlainObject(req.body) ? req.body : {}
+    const changes: { is_active?: number; intro?: string | null } = {}
+    if ('is_active' in body) {
+      if (typeof body.is_active !== 'boolean') return fail(res, 400, 'INVALID_BODY', 'is_active must be true or false')
+      changes.is_active = body.is_active ? 1 : 0
+    }
+    if ('intro' in body) {
+      if (body.intro !== null && typeof body.intro !== 'string') return fail(res, 400, 'INVALID_BODY', 'intro must be text or null')
+      const intro = typeof body.intro === 'string' ? body.intro.trim() : ''
+      if (intro.length > 2000) throw new ValidationError('intro must be at most 2000 characters')
+      changes.intro = intro || null
+    }
+    if (!Object.keys(changes).length) return fail(res, 400, 'INVALID_BODY', 'Send is_active and/or intro')
+    const quiz = await QuizModel.update(req.params.id, changes)
     if (!quiz) return fail(res, 404, 'NOT_FOUND', 'Quiz not found')
     res.json({ quiz: quizFullView(quiz, await QuizModel.questions(quiz.id)) })
   },

@@ -54,7 +54,7 @@
 // Videos carry attend_from and attend_until (ISO dates, both or neither; '' or null = outside the streak), 400 INVALID_WINDOW
 // GET    /api/admin/videos/:id/quiz          -> {quiz}  full quiz (correct answers, comments, is_active) or null
 // POST   /api/admin/videos/:id/quiz          -> 201 {quiz}  id QUIZ_<video id>, starts hidden; 409 QUIZ_EXISTS
-// PATCH  /api/admin/quizzes/:id              {is_active: boolean} -> {quiz}  show/hide for students
+// PATCH  /api/admin/quizzes/:id              {is_active?: boolean, intro?: string|null} -> {quiz}  show/hide, note above the questions
 // DELETE /api/admin/quizzes/:id              deletes its questions and the students' attempts
 // POST   /api/admin/quizzes/:id/questions    {text, comment?, weight? (1-100, default 1), sort_order?,
 //        options: [{id?, text, comment?, is_correct}]} -> 201 {question}; 2-6 options, exactly one correct,

@@ -38,9 +38,14 @@ export async function createQuiz(videoId: string): Promise<Quiz> {
   return quiz
 }
 
-export async function setQuizActive(quizId: string, isActive: boolean): Promise<Quiz> {
-  const { quiz } = await apiRequest<{ quiz: Quiz }>(`/api/admin/quizzes/${encodeURIComponent(quizId)}`, { method: 'PATCH', body: { is_active: isActive } })
+// Only the fields given change.
+export async function updateQuiz(quizId: string, changes: { is_active?: boolean; intro?: string | null }): Promise<Quiz> {
+  const { quiz } = await apiRequest<{ quiz: Quiz }>(`/api/admin/quizzes/${encodeURIComponent(quizId)}`, { method: 'PATCH', body: changes })
   return quiz
+}
+
+export function setQuizActive(quizId: string, isActive: boolean): Promise<Quiz> {
+  return updateQuiz(quizId, { is_active: isActive })
 }
 
 // Creates when questionId is missing; otherwise replaces the question and its options.

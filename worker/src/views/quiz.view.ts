@@ -6,6 +6,7 @@ export function quizStudentView(quiz: QuizRow, questions: QuizQuestionWithOption
     id: quiz.id,
     video_id: quiz.video_id,
     playlist_id: quiz.playlist_id,
+    intro: quiz.intro,
     questions: questions.map((question) => ({
       id: question.id,
       text: question.text,
@@ -28,7 +29,7 @@ export function quizQuestionView(question: QuizQuestionWithOptions) {
 
 // After submitting, and for admins: correct answers and comments included.
 export function quizFullView(quiz: QuizRow, questions: QuizQuestionWithOptions[]) {
-  return { id: quiz.id, video_id: quiz.video_id, playlist_id: quiz.playlist_id, is_active: quiz.is_active === 1, questions: questions.map(quizQuestionView) }
+  return { id: quiz.id, video_id: quiz.video_id, playlist_id: quiz.playlist_id, intro: quiz.intro, is_active: quiz.is_active === 1, questions: questions.map(quizQuestionView) }
 }
 
 export function quizAttemptView(attempt: QuizAttemptRow, answers: Record<string, string>) {

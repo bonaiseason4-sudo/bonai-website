@@ -7,6 +7,8 @@ export interface QuizRow {
   video_id: string
   // 0 = hidden from students (admins still see it and can edit it).
   is_active: number
+  // Shown above the questions, to everyone who opens the quiz. null = none.
+  intro: string | null
   created_at: string
 }
 
@@ -99,8 +101,12 @@ export const QuizModel = {
     return row!
   },
 
-  async setActive(id: string, isActive: number): Promise<QuizRow | null> {
-    return db.prepare('UPDATE quizzes SET is_active = ? WHERE id = ? RETURNING *').bind(isActive, id).first<QuizRow>()
+  // Changes only the fields given.
+  async update(id: string, changes: Partial<Pick<QuizRow, 'is_active' | 'intro'>>): Promise<QuizRow | null> {
+    const fields = Object.keys(changes) as (keyof typeof changes)[]
+    if (!fields.length) return this.findById(id)
+    const sets = fields.map((field) => `${field} = ?`).join(', ')
+    return db.prepare(`UPDATE quizzes SET ${sets} WHERE id = ? RETURNING *`).bind(...fields.map((field) => changes[field] ?? null), id).first<QuizRow>()
   },
 
   // Deletes its questions, options and attempts too (ON DELETE CASCADE).
