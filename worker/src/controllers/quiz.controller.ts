@@ -1,12 +1,13 @@
 import type { Request, Response } from 'express'
+import { isAccepted } from '../lib/answerMatch'
 import { RULES } from '../lib/progress'
-import { quizQuestion, ValidationError } from '../lib/validate'
-import { QuizModel, type QuizAttemptRow } from '../models/quiz.model'
+import { QUIZ_LIMITS, quizQuestion, ValidationError } from '../lib/validate'
+import { QuizModel, type QuizAnswerRow, type QuizAttemptRow } from '../models/quiz.model'
 import type { UserRow } from '../models/user.model'
 import { VideoModel } from '../models/video.model'
 import { BadgeService } from '../services/badge.service'
 import { ProgressService } from '../services/progress.service'
-import { quizAttemptView, quizFullView, quizQuestionView, quizStudentView } from '../views/quiz.view'
+import { quizAdminAttemptView, quizAttemptView, quizFullView, quizQuestionView, quizStudentView } from '../views/quiz.view'
 
 type IdParams = { id: string }
 
@@ -37,7 +38,7 @@ export const QuizController = {
 
     const answers = req.body?.answers
     if (!isPlainObject(answers) || Object.values(answers).some((value) => typeof value !== 'string')) {
-      return fail(res, 400, 'INVALID_BODY', 'answers must be an object of question_id: option_id')
+      return fail(res, 400, 'INVALID_BODY', 'answers must be an object of question_id: option_id or typed text')
     }
     const questions = await QuizModel.questions(quiz.id)
     if (!questions.length) return fail(res, 404, 'NOT_FOUND', 'Quiz has no questions')
@@ -47,15 +48,31 @@ export const QuizController = {
     let correct = 0
     let score = 0
     let maxScore = 0
-    const chosen: Record<string, string> = {}
+    const graded: QuizAnswerRow[] = []
     for (const question of questions) {
-      const optionId = answers[question.id] as string | undefined
-      if (optionId === undefined) return fail(res, 400, 'INCOMPLETE', 'Answer every question before submitting')
-      const option = question.options.find((item) => item.id === optionId)
-      if (!option) return fail(res, 400, 'INVALID_BODY', 'An answer is not an option of its question')
-      chosen[question.id] = optionId
+      const complete = question.type === 'COMPLETE'
+      const answer = (answers[question.id] as string | undefined)?.trim()
+      if (!answer) return fail(res, 400, 'INCOMPLETE', 'Answer every question before submitting')
+      let right: boolean
+      if (complete) {
+        if (answer.length > QUIZ_LIMITS.ANSWER_TEXT) return fail(res, 400, 'ANSWER_TOO_LONG', `A typed answer can have at most ${QUIZ_LIMITS.ANSWER_TEXT} characters`)
+        right = isAccepted(answer, question.options.map((item) => item.text))
+      } else {
+        const option = question.options.find((item) => item.id === answer)
+        if (!option) return fail(res, 400, 'INVALID_BODY', 'An answer is not an option of its question')
+        right = option.is_correct === 1
+      }
+      graded.push({
+        question_id: question.id,
+        option_id: complete ? '' : answer,
+        answer_text: complete ? answer : null,
+        marks: right ? question.weight : 0,
+        max_marks: question.weight,
+        is_correct: right ? 1 : 0,
+        graded_at: null,
+      })
       maxScore += question.weight
-      if (option.is_correct === 1) {
+      if (right) {
         correct += 1
         score += question.weight
       }
@@ -76,7 +93,7 @@ export const QuizController = {
       submitted_at: now,
     }
     try {
-      await QuizModel.insertAttempt(attempt, chosen)
+      await QuizModel.insertAttempt(attempt, graded)
     } catch (error) {
       // Two submits at once: the other one won.
       if (String((error as Error)?.message ?? error).includes('UNIQUE constraint failed')) {
@@ -89,7 +106,7 @@ export const QuizController = {
     const after = ProgressService.compute(user, { ...data, quizAttempts }, now)
     const badges = await BadgeService.evaluate(user, after, now)
     res.json({
-      attempt: quizAttemptView(attempt, chosen),
+      attempt: quizAttemptView(attempt, graded),
       quiz: quizFullView(quiz, questions),
       progress: after,
       events: badges.map((badge) => ({ type: 'BADGE_EARNED' as const, badge })),
@@ -149,8 +166,29 @@ export const AdminQuizController = {
   async updateQuestion(req: Request<IdParams>, res: Response) {
     const current = await QuizModel.findQuestion(req.params.id)
     if (!current) return fail(res, 404, 'NOT_FOUND', 'Question not found')
-    const question = await QuizModel.updateQuestion(current, quizQuestion(req.body ?? {}))
+    const question = await QuizModel.updateQuestion(current, quizQuestion(req.body ?? {}, current.type))
     res.json({ question: quizQuestionView(question) })
+  },
+
+  // Every student's answers, to review the grading.
+  async attempts(req: Request<IdParams>, res: Response) {
+    const quiz = await QuizModel.findById(req.params.id)
+    if (!quiz) return fail(res, 404, 'NOT_FOUND', 'Quiz not found')
+    res.json({ attempts: (await QuizModel.attemptsOfQuiz(quiz.id)).map((item) => ({ ...quizAdminAttemptView(item.attempt, item.answers), user: item.user })) })
+  },
+
+  // Changes the marks of one answer; the attempt's score and points follow.
+  async gradeAnswer(req: Request<{ id: string; questionId: string }>, res: Response) {
+    const found = await QuizModel.findAttemptById(req.params.id)
+    const answer = found?.answers.find((item) => item.question_id === req.params.questionId)
+    if (!answer) return fail(res, 404, 'NOT_FOUND', 'Answer not found')
+    const marks = req.body?.marks
+    if (!Number.isInteger(marks) || marks < 0 || marks > answer.max_marks) {
+      return fail(res, 400, 'INVALID_MARKS', `marks must be a whole number from 0 to ${answer.max_marks}`)
+    }
+    await QuizModel.gradeAnswer(req.params.id, answer, marks, new Date().toISOString())
+    const after = (await QuizModel.findAttemptById(req.params.id))!
+    res.json({ attempt: quizAdminAttemptView(after.attempt, after.answers) })
   },
 
   async destroyQuestion(req: Request<IdParams>, res: Response) {

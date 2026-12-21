@@ -241,6 +241,37 @@ button.quiz-option:hover { border-color: #9fc4b5; transform: translateY(-1px); }
 .quiz-option-draft input:not([type]) { width: 100%; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; }
 .quiz-option-draft__comment { font-size: .86rem; }
 .quiz-question-form__add { width: 100%; }
+.quiz-question-form__blank { width: 100%; min-height: 44px; margin: -6px 0 18px; }
+/* «أكمل» questions. */
+.quiz-blank { display: inline-block; width: 4.5em; height: 1em; margin-inline: 4px; border-bottom: 2px solid var(--green); vertical-align: baseline; }
+/* Grows with a long answer where the browser supports field-sizing. */
+.quiz-answer-input { display: block; width: 100%; min-width: 0; min-height: 52px; max-height: 220px; padding: 11px 16px; field-sizing: content; resize: none; line-height: 1.7; border: 2px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); font: inherit; font-size: 1rem; font-weight: 700; }
+.quiz-answer-input:focus { outline: none; border-color: var(--green); background: #fff; box-shadow: 0 0 0 4px rgba(36,116,94,.12); }
+.quiz-option--result.is-partial { border-color: var(--gold); background: #fdf6e6; color: #6d4a12; }
+.quiz-option--result.is-partial .quiz-option__mark { background: var(--brown); color: #fff; }
+.quiz-question__graded { margin: 10px 0 0; color: var(--green); font-size: .86rem; font-weight: 700; }
+.quiz-type { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 18px; padding: 5px; border-radius: 16px; background: var(--green-soft); }
+.quiz-type button { min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--green); font: inherit; font-weight: 700; cursor: pointer; }
+.quiz-type button.is-selected { background: var(--green); color: #fff; }
+.quiz-accepted { display: flex; align-items: center; gap: 8px; }
+.quiz-accepted input { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; }
+.quiz-admin__type { padding: 1px 10px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-size: .74rem; font-weight: 800; }
+.quiz-submissions { display: grid; gap: 10px; }
+.quiz-submission { min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.quiz-submission summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 8px 14px; color: var(--green); cursor: pointer; }
+.quiz-submission summary strong { min-width: 0; overflow-wrap: anywhere; }
+.quiz-submission summary span { flex: none; font-size: .86rem; font-weight: 700; }
+.quiz-submission ol { list-style: none; margin: 0; padding: 4px 14px 14px; display: grid; gap: 14px; }
+.quiz-submission__question { margin: 0 0 6px; font-size: .9rem; font-weight: 700; line-height: 1.7; overflow-wrap: anywhere; }
+.quiz-grade { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; border-inline-start: 4px solid #c84e43; background: #fdf3f1; }
+.quiz-grade.is-correct { border-color: #2e8a5f; background: #eef7f2; }
+.quiz-grade.is-partial { border-color: var(--gold); background: #fdf6e6; }
+.quiz-grade__answer { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.quiz-grade__answer small { margin-inline-start: 8px; color: var(--muted); font-weight: 600; }
+.quiz-grade__marks { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: .86rem; }
+.quiz-grade__marks input { width: 64px; min-height: 40px; margin-inline: 6px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; text-align: center; }
+.quiz-grade__marks .ghost-button { min-height: 40px; padding-inline: 16px; }
+.quiz-grade .form-error { margin: 0; }
 .attachments__heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; color: var(--green); font-weight: 800; }
 .attachments__heading small { color: var(--muted); font-size: .75rem; font-weight: 600; }
 .attachment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

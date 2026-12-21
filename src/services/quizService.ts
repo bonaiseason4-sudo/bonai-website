@@ -1,5 +1,5 @@
 import { ApiError, apiRequest } from '../lib/api'
-import type { Quiz, QuizQuestion, QuizQuestionInput, StudentQuiz, SubmitQuizResult } from '../types/quiz'
+import type { AdminQuizAttempt, AdminQuizSubmission, Quiz, QuizQuestion, QuizQuestionInput, StudentQuiz, SubmitQuizResult } from '../types/quiz'
 import { withProgressOrder } from './progressService'
 
 // null when the quiz row has no quiz (or no questions yet).
@@ -60,9 +60,20 @@ export async function deleteQuestion(questionId: string): Promise<void> {
   await apiRequest(`/api/admin/questions/${encodeURIComponent(questionId)}`, { method: 'DELETE' })
 }
 
+export async function getQuizAttempts(quizId: string): Promise<AdminQuizSubmission[]> {
+  const { attempts } = await apiRequest<{ attempts: AdminQuizSubmission[] }>(`/api/admin/quizzes/${encodeURIComponent(quizId)}/attempts`)
+  return attempts
+}
+
+export async function gradeAnswer(attemptId: string, questionId: string, marks: number): Promise<AdminQuizAttempt> {
+  const { attempt } = await apiRequest<{ attempt: AdminQuizAttempt }>(`/api/admin/attempts/${encodeURIComponent(attemptId)}/answers/${encodeURIComponent(questionId)}`, { method: 'PATCH', body: { marks } })
+  return attempt
+}
+
 export function adminQuizErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return 'تعذّر الاتصال بالخادم. حاول مرة أخرى.'
   if (error.code === 'INVALID_QUESTION') return `تحقق من السؤال: ${error.message}`
+  if (error.code === 'INVALID_MARKS') return 'الدرجة لازم تكون رقم صحيح من 0 لحد درجة السؤال.'
   if (error.code === 'QUIZ_EXISTS') return 'الدرس ده عليه اختبار بالفعل.'
   if (error.status === 401) return 'انتهت الجلسة، سجّل الدخول مرة أخرى.'
   if (error.status === 403) return 'هذه العملية للمشرفين فقط.'

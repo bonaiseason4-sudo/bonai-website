@@ -8,10 +8,14 @@ export interface QuizOption {
   comment?: string | null
 }
 
+// COMPLETE («أكمل»): the student types the answer; its options are the accepted answers (empty before submitting).
+export type QuizQuestionType = 'MCQ' | 'COMPLETE'
+
 export interface QuizQuestion {
   id: string
+  type: QuizQuestionType
   text: string
-  // Marks a correct answer is worth.
+  // Marks a correct answer is worth; 0 = not graded.
   weight: number
   options: QuizOption[]
   // Only after submitting (and for admins).
@@ -30,7 +34,15 @@ export interface Quiz {
   questions: QuizQuestion[]
 }
 
-// Frozen when submitted: later edits to the quiz never change it.
+export interface QuizGrade {
+  marks: number
+  max_marks: number
+  correct: boolean
+  // An admin changed the marks the server gave.
+  edited: boolean
+}
+
+// Later edits to the quiz never change it; only an admin changing an answer's marks does.
 export interface QuizAttempt {
   correct: number
   total: number
@@ -38,7 +50,17 @@ export interface QuizAttempt {
   max_score: number
   points: number
   submitted_at: string
+  // question id -> the chosen option's id, or the typed text.
   answers: Record<string, string>
+  grades: Record<string, QuizGrade>
+}
+
+export interface AdminQuizAttempt extends QuizAttempt {
+  id: string
+}
+
+export interface AdminQuizSubmission extends AdminQuizAttempt {
+  user: { name: string | null; username: string }
 }
 
 export interface StudentQuiz {
@@ -55,6 +77,7 @@ export interface SubmitQuizResult {
 }
 
 export interface QuizQuestionInput {
+  type: QuizQuestionType
   text: string
   comment: string | null
   weight: number

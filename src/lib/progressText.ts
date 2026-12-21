@@ -38,6 +38,7 @@ export function freezeHint(progress: Progress): string {
 
 // Arabic counting for quiz marks: 1 درجة, 2 درجتين, 3–10 درجات, 11+ درجة.
 export function marksText(count: number): string {
+  if (count === 0) return 'بدون درجة'
   if (count === 1) return 'درجة واحدة'
   if (count === 2) return 'درجتين'
   return count <= 10 ? `${count} درجات` : `${count} درجة`

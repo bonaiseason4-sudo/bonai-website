@@ -8,8 +8,9 @@ import { useToast } from '../../hooks/useToast'
 import { ApiError } from '../../lib/api'
 import { marksText, plusPoints } from '../../lib/progressText'
 import { getQuiz, quizErrorMessage, submitQuiz } from '../../services/quizService'
-import type { Quiz, QuizAttempt, QuizQuestion, StudentQuiz } from '../../types/quiz'
+import type { Quiz, QuizAttempt, QuizGrade, QuizQuestion, StudentQuiz } from '../../types/quiz'
 import { Modal } from '../admin/Modal'
+import { BlankText } from './BlankText'
 import { QuizAdminPanel } from './QuizAdminPanel'
 import { CheckIcon, CrossIcon } from './quizIcons'
 
@@ -68,6 +69,9 @@ export function QuizPlayer({ videoId, empty = null, lessonParam = true }: { vide
   return <div className="quiz-player" ref={playerRef}>{body}{adminPanel}</div>
 }
 
+// The API's limit for a typed answer.
+const MAX_ANSWER = 200
+
 function QuizForm({ quiz, onSubmitted, onStale }: { quiz: Quiz; onSubmitted: (result: StudentQuiz) => void; onStale: () => void }) {
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [confirming, setConfirming] = useState(false)
@@ -76,7 +80,7 @@ function QuizForm({ quiz, onSubmitted, onStale }: { quiz: Quiz; onSubmitted: (re
   const { applyProgress } = useProgress()
   const { celebrateBadges } = useCelebrations()
   const { showToast } = useToast()
-  const answered = quiz.questions.filter((question) => answers[question.id]).length
+  const answered = quiz.questions.filter((question) => answers[question.id]?.trim()).length
   const total = quiz.questions.length
   const complete = answered === total
 
@@ -106,7 +110,21 @@ function QuizForm({ quiz, onSubmitted, onStale }: { quiz: Quiz; onSubmitted: (re
         {quiz.questions.map((question, index) => (
           <li key={question.id} className="quiz-question">
             <QuestionTitle question={question} index={index} />
-            <div className="quiz-options" role="radiogroup" aria-label={`السؤال ${index + 1}`}>
+            {question.type === 'COMPLETE' ? (
+              <textarea
+                className="quiz-answer-input"
+                rows={1}
+                value={answers[question.id] ?? ''}
+                maxLength={MAX_ANSWER}
+                placeholder="اكتب إجابتك هنا"
+                aria-label={`إجابة السؤال ${index + 1}`}
+                autoComplete="off"
+                enterKeyHint="done"
+                // Enter closes the phone keyboard instead of submitting the whole quiz.
+                onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }}
+                onChange={(event) => { const { value } = event.target; setAnswers((current) => ({ ...current, [question.id]: value })) }}
+              />
+            ) : <div className="quiz-options" role="radiogroup" aria-label={`السؤال ${index + 1}`}>
               {question.options.map((option) => {
                 const selected = answers[question.id] === option.id
                 return (
@@ -123,7 +141,7 @@ function QuizForm({ quiz, onSubmitted, onStale }: { quiz: Quiz; onSubmitted: (re
                   </button>
                 )
               })}
-            </div>
+            </div>}
           </li>
         ))}
       </ol>
@@ -166,7 +184,7 @@ function QuestionTitle({ question, index }: { question: QuizQuestion; index: num
   return (
     <div className="quiz-question__title">
       <span className="quiz-question__number" aria-hidden="true">{index + 1}</span>
-      <p>{question.text} <span className="quiz-question__weight">({marksText(question.weight)})</span></p>
+      <p><BlankText text={question.text} /> <span className="quiz-question__weight">({marksText(question.weight)})</span></p>
     </div>
   )
 }
@@ -177,6 +195,26 @@ function encouragement(score: number, max: number): string {
   if (ratio >= 0.7) return 'شغل جميل جدًا! استمر كده 👏'
   if (ratio >= 0.4) return 'كويس! راجع الدروس وهتبقى أحسن كمان 💪'
   return 'ولا يهمك، كل مراجعة بتقرّبك أكتر 🌱 ارجع للدروس وجرّب تفتكر'
+}
+
+// What the student typed, then the accepted answer unless theirs got full marks.
+function TypedResult({ question, answer, grade }: { question: QuizQuestion; answer: string; grade?: QuizGrade }) {
+  const correct = !!grade?.correct
+  const partial = !!grade && !correct && grade.marks > 0
+  return (
+    <div className="quiz-options">
+      <div className={`quiz-option quiz-option--result is-mine ${correct ? 'is-correct' : partial ? 'is-partial' : 'is-wrong'}`}>
+        <span className="quiz-option__mark" aria-hidden="true">{correct || partial ? <CheckIcon /> : <CrossIcon />}</span>
+        <span className="quiz-option__text">{answer}<small className="quiz-option__tag">{correct ? 'إجابتك صح' : partial ? 'إجابتك قريبة' : 'إجابتك'}</small></span>
+      </div>
+      {!correct && question.options[0] && (
+        <div className="quiz-option quiz-option--result is-correct">
+          <span className="quiz-option__mark" aria-hidden="true"><CheckIcon /></span>
+          <span className="quiz-option__text">{question.options[0].text}<small className="quiz-option__tag">الإجابة الصحيحة</small></span>
+        </div>
+      )}
+    </div>
+  )
 }
 
 function QuizResult({ quiz, attempt }: { quiz: Quiz; attempt: QuizAttempt }) {
@@ -191,11 +229,13 @@ function QuizResult({ quiz, attempt }: { quiz: Quiz; attempt: QuizAttempt }) {
       <ol className="quiz-questions">
         {quiz.questions.map((question, index) => {
           const chosen = attempt.answers[question.id]
-          const answered = question.options.some((option) => option.id === chosen)
+          const complete = question.type === 'COMPLETE'
+          const answered = complete ? chosen !== undefined : question.options.some((option) => option.id === chosen)
+          const grade = attempt.grades[question.id]
           return (
             <li key={question.id} className="quiz-question">
               <QuestionTitle question={question} index={index} />
-              <div className="quiz-options">
+              {complete ? answered && <TypedResult question={question} answer={chosen} grade={grade} /> : <div className="quiz-options">
                 {question.options.map((option) => {
                   const mine = option.id === chosen
                   const state = option.is_correct ? 'is-correct' : mine ? 'is-wrong' : ''
@@ -210,7 +250,8 @@ function QuizResult({ quiz, attempt }: { quiz: Quiz; attempt: QuizAttempt }) {
                     </div>
                   )
                 })}
-              </div>
+              </div>}
+              {grade?.edited && <p className="quiz-question__graded">المعلم راجع السؤال ده: درجتك {grade.marks} من {grade.max_marks}</p>}
               {!answered && <p className="quiz-question__note">السؤال ده اتضاف أو اتغيّر بعد ما سلّمت.</p>}
               {question.comment && <p className="quiz-question__comment">💡 {question.comment}</p>}
             </li>

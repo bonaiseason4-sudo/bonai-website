@@ -92,6 +92,9 @@ Quizzes
 - A quiz sits on a lesson: a «اختبار الدرس» card first in its attachments opens one shared page `/playlist/:id/quiz/:videoId` (questions from the API). Old-style quiz rows (`is_quiz`) still work in-page.
 - `quizzes.is_active` (migration 0007): quizzes created in the site start hidden; the admin presses «إظهار للطلاب» on the quiz page. Admins see a "مخفي" badge on the card and a «إضافة اختبار» tile on lessons without one.
 - `quizzes.intro` (migration 0009): optional note shown above the questions (e.g. what «يجزئ» means); not a question. Admin edits it in «إدارة الاختبار».
+- Question types (migration 0010): `MCQ` and `COMPLETE` («أكمل», the student types the answer; one `___` blank at most; the type can't change after creation). Accepted answers are `quiz_options` rows, never sent before submitting. Grading ignores diacritics, hamza on alef, ة/ه, ى/ي, punctuation and digit style (`worker/src/lib/answerMatch.ts`); a space after the conjunction و too; any other spelling difference is wrong.
+- A question can be worth 0 marks (API `weight` 0, stored as `is_graded = 0`): asked and corrected, shown as «بدون درجة».
+- The admin can change the marks of any student's answer («إجابات الطلاب وتعديل الدرجات» on the quiz page); the student's score and points follow, up or down. Badges already earned stay.
 
 ## 6. How to run, test, deploy
 

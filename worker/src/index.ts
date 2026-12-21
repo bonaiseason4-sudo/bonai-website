@@ -34,16 +34,17 @@
 //      400 INVALID_BODY unless badge_ids is a list of at most 50 strings
 // Badge JSON: {id, title, description, icon, color, tier, is_secret, earned_at, seen, progress: {current, target} | null}
 //
-// Quizzes (Bearer token, never cached). MCQ, one correct option per question, one attempt per student per quiz.
+// Quizzes (Bearer token, never cached). One attempt per student per quiz. Question types: MCQ (one correct
+// option) and COMPLETE (typed; graded against the accepted answers with lib/answerMatch.ts).
 // A quiz sits on a lesson (a card in its attachments opens /playlist/:id/quiz/:videoId) or on an old-style quiz row
 // (videos.is_quiz = 1); its score belongs to the playlist. Students see it only while quizzes.is_active = 1. Each question is worth
 // `weight` marks; points = score × RULES.QUIZ_POINTS_PER_MARK, frozen at submit time.
 // GET  /api/videos/:id/quiz  -> {quiz, attempt}  before submitting: quiz {id, video_id, playlist_id,
-//      questions: [{id, text, weight, options: [{id, text}]}]}, attempt null; after: questions also carry comment,
+//      questions: [{id, type, text, weight, options: [{id, text}] ([] for COMPLETE)}]}, attempt null; after: questions also carry comment,
 //      sort_order and options {id, text, comment, is_correct}, attempt {correct, total, score, max_score, points,
-//      submitted_at, answers: {question_id: option_id}}. 404 NOT_FOUND: no active quiz there, or no questions yet
-// POST /api/quizzes/:id/submit  {answers: {question_id: option_id}} -> {attempt, quiz (full), progress, events, points_gained}
-//      400 INVALID_BODY (bad shape, unknown question or option), 400 INCOMPLETE (a question unanswered),
+//      submitted_at, answers: {question_id: option_id or typed text}, grades: {question_id: {marks, max_marks, correct, edited}}}. 404 NOT_FOUND: no active quiz there, or no questions yet
+// POST /api/quizzes/:id/submit  {answers: {question_id: option_id or typed text}} -> {attempt, quiz (full), progress, events, points_gained}
+//      400 INVALID_BODY (bad shape, unknown question or option), 400 INCOMPLETE (a question unanswered), 400 ANSWER_TOO_LONG,
 //      409 ALREADY_SUBMITTED; events are {type: 'BADGE_EARNED', badge}
 //
 // Admin only (Bearer token of a user with role 'admin'); reads include hidden lessons/attachments, not hidden playlists:
@@ -56,10 +57,13 @@
 // POST   /api/admin/videos/:id/quiz          -> 201 {quiz}  id QUIZ_<video id>, starts hidden; 409 QUIZ_EXISTS
 // PATCH  /api/admin/quizzes/:id              {is_active?: boolean, intro?: string|null} -> {quiz}  show/hide, note above the questions
 // DELETE /api/admin/quizzes/:id              deletes its questions and the students' attempts
-// POST   /api/admin/quizzes/:id/questions    {text, comment?, weight? (1-100, default 1), sort_order?,
+// POST   /api/admin/quizzes/:id/questions    {text, comment?, weight? (0-100, default 1; 0 = not graded), sort_order?,
 //        options: [{id?, text, comment?, is_correct}]} -> 201 {question}; 2-6 options, exactly one correct,
-//        else 400 INVALID_QUESTION
-// PUT    /api/admin/questions/:id            same body -> {question}; an option sent with its id is kept
+//        else 400 INVALID_QUESTION. type 'COMPLETE' (default 'MCQ'): options are 1-10 accepted answers, at most one ___ in text
+// PUT    /api/admin/questions/:id            same body -> {question}; an option sent with its id is kept; the type never changes
+// GET    /api/admin/quizzes/:id/attempts     -> {attempts: [{id, user: {name, username}, ...attempt}]}  newest first
+// PATCH  /api/admin/attempts/:id/answers/:questionId {marks} -> {attempt}  0 to the answer's max_marks, else 400 INVALID_MARKS;
+//        the attempt's score, correct count and points follow
 // DELETE /api/admin/questions/:id            -> 204 (old attempts keep their score)
 
 import { httpServerHandler } from 'cloudflare:node'

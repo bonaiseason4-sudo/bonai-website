@@ -2,15 +2,20 @@ import { useId, useState, type FormEvent } from 'react'
 import { useAsync } from '../../hooks/useAsync'
 import { marksText } from '../../lib/progressText'
 import { adminQuizErrorMessage, createQuiz, deleteQuestion, getAdminQuiz, saveQuestion, setQuizActive, updateQuiz } from '../../services/quizService'
-import type { Quiz, QuizQuestion } from '../../types/quiz'
+import type { Quiz, QuizQuestion, QuizQuestionType } from '../../types/quiz'
 import { AddTile } from '../admin/AddTile'
 import { AdminMenu } from '../admin/AdminMenu'
 import { Modal } from '../admin/Modal'
+import { BlankText } from './BlankText'
+import { QuizSubmissions } from './QuizSubmissions'
 import { CheckIcon } from './quizIcons'
 
 const MIN_OPTIONS = 2
 const MAX_OPTIONS = 6
 const MAX_WEIGHT = 100
+const MAX_ANSWERS = 10
+const MAX_ANSWER = 200
+const BLANK = '_____'
 
 type Dialog = { mode: 'intro' } | { mode: 'create' } | { mode: 'edit'; question: QuizQuestion } | { mode: 'delete'; question: QuizQuestion } | null
 
@@ -21,6 +26,7 @@ export function QuizAdminPanel({ videoId, onChanged }: { videoId: string; onChan
   const [dialog, setDialog] = useState<Dialog>(null)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
+  const [showSubmissions, setShowSubmissions] = useState(false)
   const [toggling, setToggling] = useState(false)
   const [toggleError, setToggleError] = useState<string | null>(null)
   const current = quiz?.video_id === videoId ? quiz : null
@@ -96,7 +102,7 @@ export function QuizAdminPanel({ videoId, onChanged }: { videoId: string; onChan
         {current.questions.map((question, index) => (
           <li key={question.id} className="quiz-admin__item">
             <div className="quiz-admin__item-head">
-              <p><b>{index + 1}.</b> {question.text} <span className="quiz-question__weight">({marksText(question.weight)})</span></p>
+              <p><b>{index + 1}.</b> <BlankText text={question.text} /> {question.type === 'COMPLETE' && <span className="quiz-admin__type">أكمل</span>} <span className="quiz-question__weight">({marksText(question.weight)})</span></p>
               <AdminMenu label={question.text} onEdit={() => setDialog({ mode: 'edit', question })} onDelete={() => setDialog({ mode: 'delete', question })} />
             </div>
             <ul>
@@ -110,6 +116,10 @@ export function QuizAdminPanel({ videoId, onChanged }: { videoId: string; onChan
         ))}
       </ol>
       <AddTile label="إضافة سؤال" onClick={() => setDialog({ mode: 'create' })} />
+      <button type="button" className="ghost-button" aria-expanded={showSubmissions} onClick={() => setShowSubmissions((shown) => !shown)}>
+        {showSubmissions ? 'إخفاء إجابات الطلاب' : 'إجابات الطلاب وتعديل الدرجات'}
+      </button>
+      {showSubmissions && <QuizSubmissions quiz={current} onGraded={onChanged} />}
       {dialog?.mode === 'intro' && <IntroDialog quiz={current} onClose={() => setDialog(null)} onDone={changed} />}
       {dialog?.mode === 'delete' && <DeleteQuestionDialog question={dialog.question} onClose={() => setDialog(null)} onDone={changed} />}
       {(dialog?.mode === 'create' || dialog?.mode === 'edit') && (
@@ -178,6 +188,9 @@ const newOption = (): OptionDraft => ({ key: `new-${++draftKeys}`, text: '', com
 
 function QuestionDialog({ quizId, question, defaultSort, onClose, onDone }: { quizId: string; question?: QuizQuestion; defaultSort: number; onClose: () => void; onDone: () => void }) {
   const radioName = useId()
+  // Fixed once the question exists: students' saved answers depend on it.
+  const [type, setType] = useState<QuizQuestionType>(question?.type ?? 'MCQ')
+  const complete = type === 'COMPLETE'
   const [text, setText] = useState(question?.text ?? '')
   const [comment, setComment] = useState(question?.comment ?? '')
   const [weight, setWeight] = useState(String(question?.weight ?? 1))
@@ -191,12 +204,24 @@ function QuestionDialog({ quizId, question, defaultSort, onClose, onDone }: { qu
   const update = (key: string, change: Partial<OptionDraft>) => setOptions((list) => list.map((option) => (option.key === key ? { ...option, ...change } : option)))
   const markCorrect = (key: string) => setOptions((list) => list.map((option) => ({ ...option, is_correct: option.key === key })))
 
+  function changeType(next: QuizQuestionType) {
+    if (next === type) return
+    setType(next)
+    setError(null)
+    setOptions(next === 'COMPLETE' ? [newOption()] : [newOption(), newOption()])
+  }
+
   function validate(): string | null {
     if (!text.trim()) return 'اكتب نص السؤال.'
     const weightNumber = Number(weight)
-    if (!Number.isInteger(weightNumber) || weightNumber < 1 || weightNumber > MAX_WEIGHT) return `الدرجة لازم تكون رقم صحيح من 1 لـ ${MAX_WEIGHT}.`
+    if (!Number.isInteger(weightNumber) || weightNumber < 0 || weightNumber > MAX_WEIGHT) return `الدرجة لازم تكون رقم صحيح من 0 لـ ${MAX_WEIGHT}.`
     const order = sortOrder.trim() === '' ? 0 : Number(sortOrder)
     if (!Number.isInteger(order) || order < 0) return 'الترتيب لازم يكون رقم صحيح 0 أو أكتر.'
+    if (complete) {
+      if ((text.match(/_{3,}/g) ?? []).length > 1) return 'السؤال فيه أكتر من فراغ. خلّي فراغ واحد بس.'
+      if (options.some((option) => !option.text.trim())) return 'اكتب الإجابة الصحيحة أو احذف الفاضي.'
+      return null
+    }
     if (options.length < MIN_OPTIONS || options.length > MAX_OPTIONS) return `السؤال محتاج من ${MIN_OPTIONS} لـ ${MAX_OPTIONS} اختيارات.`
     if (options.some((option) => !option.text.trim())) return 'اكتب نص كل الاختيارات أو احذف الفاضي.'
     if (new Set(options.map((option) => option.text.trim())).size !== options.length) return 'في اختيارين بنفس النص.'
@@ -214,6 +239,7 @@ function QuestionDialog({ quizId, question, defaultSort, onClose, onDone }: { qu
       await saveQuestion(
         quizId,
         {
+          type,
           text: text.trim(),
           comment: comment.trim() || null,
           weight: Number(weight),
@@ -232,14 +258,26 @@ function QuestionDialog({ quizId, question, defaultSort, onClose, onDone }: { qu
   return (
     <Modal title={question ? 'تعديل السؤال' : 'إضافة سؤال'} onClose={onClose}>
       <form className="admin-form quiz-question-form" onSubmit={handleSubmit}>
+        {!question && (
+          <div className="quiz-type" role="radiogroup" aria-label="نوع السؤال">
+            {([['MCQ', 'اختياري'], ['COMPLETE', 'أكمل']] as const).map(([value, label]) => (
+              <button key={value} type="button" role="radio" aria-checked={type === value} className={type === value ? 'is-selected' : ''} onClick={() => changeType(value)}>{label}</button>
+            ))}
+          </div>
+        )}
         <label className="field">
           <span>نص السؤال<b className="field__required"> *</b></span>
           <textarea rows={2} value={text} required onChange={(event) => setText(event.target.value)} />
+          {complete && <small className="field__hint">مكان الفراغ يتكتب {BLANK}، مثال: أول الخلفاء الراشدين هو {BLANK}</small>}
         </label>
+        {complete && !/_{3,}/.test(text) && (
+          <button type="button" className="ghost-button quiz-question-form__blank" onClick={() => setText((value) => `${value.trimEnd()} ${BLANK}`.trimStart())}>+ إضافة الفراغ</button>
+        )}
         <div className="quiz-question-form__row">
           <label className="field">
             <span>الدرجة<b className="field__required"> *</b></span>
-            <input type="number" min={1} max={MAX_WEIGHT} step={1} value={weight} required onChange={(event) => setWeight(event.target.value)} />
+            <input type="number" min={0} max={MAX_WEIGHT} step={1} value={weight} required onChange={(event) => setWeight(event.target.value)} />
+            <small className="field__hint">0 = بدون درجة</small>
           </label>
           <label className="field">
             <span>الترتيب</span>
@@ -247,7 +285,17 @@ function QuestionDialog({ quizId, question, defaultSort, onClose, onDone }: { qu
           </label>
         </div>
 
-        <fieldset className="quiz-question-form__options">
+        {complete ? <fieldset className="quiz-question-form__options">
+          <legend>الإجابات المقبولة</legend>
+          <small className="field__hint">الأولى هي اللي هتظهر للطالب بعد التسليم. التشكيل والهمزات و(ة/ه) و(ى/ي) مش بيفرقوا في التصحيح.</small>
+          {options.map((option, index) => (
+            <div key={option.key} className="quiz-accepted">
+              <input type="text" value={option.text} maxLength={MAX_ANSWER} placeholder={index === 0 ? 'الإجابة الصحيحة' : 'إجابة تانية مقبولة'} aria-label={index === 0 ? 'الإجابة الصحيحة' : `إجابة مقبولة ${index + 1}`} onChange={(event) => update(option.key, { text: event.target.value })} />
+              {options.length > 1 && <button type="button" className="quiz-option-draft__remove" onClick={() => setOptions((list) => list.filter((item) => item.key !== option.key))} aria-label={`حذف الإجابة ${index + 1}`}>حذف</button>}
+            </div>
+          ))}
+          {options.length < MAX_ANSWERS && <button type="button" className="ghost-button quiz-question-form__add" onClick={() => setOptions((list) => [...list, newOption()])}>+ إجابة تانية مقبولة</button>}
+        </fieldset> : <fieldset className="quiz-question-form__options">
           <legend>الاختيارات (علّم الإجابة الصحيحة)</legend>
           {options.map((option, index) => (
             <div key={option.key} className={`quiz-option-draft ${option.is_correct ? 'is-correct' : ''}`}>
@@ -263,7 +311,7 @@ function QuestionDialog({ quizId, question, defaultSort, onClose, onDone }: { qu
             </div>
           ))}
           {options.length < MAX_OPTIONS && <button type="button" className="ghost-button quiz-question-form__add" onClick={() => setOptions((list) => [...list, newOption()])}>+ إضافة اختيار</button>}
-        </fieldset>
+        </fieldset>}
 
         <label className="field">
           <span>تعليق يظهر بعد التسليم</span>
