@@ -1,3 +1,4 @@
+import { lessonSeeds } from '../garden/lessonSeeds'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AddTile } from '../components/admin/AddTile'
@@ -47,6 +48,7 @@ export function PlaylistPage() {
   // No lesson in the URL, or one that is gone: open the first lesson.
   const selectedVideo = useMemo(() => videos?.find((video) => video.id === selectedId) ?? videos?.[0] ?? null, [videos, selectedId])
   const lessonVideos = useMemo(() => videos?.filter((video) => !video.isQuiz) ?? [], [videos])
+  const seed = selectedVideo && lessonSeeds.get(selectedVideo.id)
   const selectedIsQuiz = selectedVideo?.isQuiz === true || selectedVideo?.isQuiz === 1
   const { data: attachments, reload: reloadAttachments } = useAsync(() => getVideoAttachments(selectedVideo?.id ?? '', isAdmin), [selectedVideo?.id, isAdmin])
 
@@ -124,7 +126,7 @@ export function PlaylistPage() {
         <div className={`watch-layout ${selectedIsQuiz ? 'watch-layout--quiz' : ''}`}>
           <div className="watch-main">
             {selectedVideo && !selectedIsQuiz && <VideoPlayer video={selectedVideo} />}
-            {selectedVideo && !selectedIsQuiz && <div className="current-video-copy"><span>الدرس {lessonVideos.findIndex((v) => v.id === selectedVideo.id) + 1} من {lessonVideos.length}</span><h2>{selectedVideo.title}</h2>{selectedVideo.is_active && renderAttendance?.(selectedVideo, 'large')}<p>{selectedVideo.description || 'استمتع بالدرس، ثم انتقل للدرس التالي من القائمة.'}</p></div>}
+            {selectedVideo && !selectedIsQuiz && <div className="current-video-copy"><span>الدرس {lessonVideos.findIndex((v) => v.id === selectedVideo.id) + 1} من {lessonVideos.length}</span><h2>{selectedVideo.title}</h2>{selectedVideo.is_active && renderAttendance?.(selectedVideo, 'large')}<p>{selectedVideo.description || 'استمتع بالدرس، ثم انتقل للدرس التالي من القائمة.'}</p>{seed && <Link className="primary-button" to={`/garden?seed=${seed}`}>جرّب موقفًا من الدرس في بستاني</Link>}</div>}
             {selectedVideo && selectedIsQuiz
               ? <section className="quiz-stage"><span className="quiz-stage__eyebrow">اختبار تفاعلي</span><h2>{selectedVideo.title}</h2>{selectedVideo.description && <p>{selectedVideo.description}</p>}<QuizPlayer videoId={selectedVideo.id} /><AttachmentList attachments={attachments ?? []} quizOnly renderMenu={attachmentMenu} footer={addAttachmentTile} /></section>
               : <AttachmentList attachments={attachments ?? []} renderMenu={attachmentMenu} footer={addAttachmentTile} leading={lessonQuiz || undefined} leadingCount={selectedVideo?.quiz_id ? 1 : 0} />}

@@ -1,0 +1,181 @@
+/* Garden and its portal sheets share this namespace, independent of site buttons. */
+.bg-root {
+  --leaf: #175949;
+  --honey: #ffcf5a;
+  --edge: #e7dbbb;
+  --milk: #fffbec;
+  color: #183f36;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.65;
+  -webkit-tap-highlight-color: transparent;
+}
+.bg-root :is(h1,h2,h3,p) { margin: 0; }
+.bg-root button, .bg-root .bg-round {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.bg-root button:disabled { cursor: default; }
+.bg-root button:not(:disabled):active { scale: .97; }
+.bg-root :focus-visible { outline: 3px solid #153ec6; outline-offset: -2px; }
+.bg-root svg { flex: none; vertical-align: middle; }
+.bg-page {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at top, #cdece6, transparent 68%), #f9f3dc;
+}
+.bg-shell { width: min(100%, 500px); background: var(--milk); overflow: hidden; box-shadow: 0 18px 56px #29522826; }
+.bg-land { position: relative; isolation: isolate; aspect-ratio: 4/5; background: #c3d749; }
+.bg-art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.bg-hud { position: absolute; inset: 3% 4% auto; display: flex; align-items: center; justify-content: space-between; }
+.bg-hud h1 {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(1.55rem, 7vw, 2.25rem);
+  font-weight: 800;
+  color: #155344;
+  text-shadow: 0 2px #fff;
+  -webkit-text-stroke: 5px #fffbed;
+  paint-order: stroke fill;
+}
+.bg-root .bg-round, .bg-hud button {
+  position: relative;
+  background: var(--milk);
+  border-radius: 40px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-grid;
+  place-items: center;
+  border: 2px solid white;
+  box-shadow: 0 3px #d2ba83, 0 5px 11px #28431c25;
+}
+.bg-hud button { padding: 0 10px; }
+.bg-money { display: inline-flex; align-items: center; justify-content: center; gap: 5px; vertical-align: middle; font-weight: 800; }
+.bg-tree, .bg-slot { position: absolute; display: grid; place-items: center; }
+.bg-tree { left: 31%; top: 22%; width: 38%; height: 29%; }
+.bg-tree .bg-round { position: absolute; top: -11%; left: calc(50% - 22px); }
+.bg-tree .bg-round::after {
+  content: ''; position: absolute; bottom: -6px; width: 13px; height: 13px;
+  background: var(--milk); border-radius: 3px; transform: rotate(45deg);
+}
+.bg-slot { width: 24%; aspect-ratio: 1; }
+.spot-friend { width: 20%; right: 20%; bottom: 19%; }
+.spot-plant { left: 16%; bottom: 16%; }
+.spot-decor { width: 28%; left: 4%; bottom: 39%; }
+.bg-slot:has(img)::before {
+  content: ''; position: absolute; width: 78%; height: 16%; bottom: -1%; background: #5d671c65;
+  border-radius: 50%; filter: blur(4px); z-index: -1;
+}
+.bg-slot img { width: 100%; height: 100%; object-fit: contain; animation: bg-appear .35s ease-out; }
+.bg-slot .bg-round { background: #fff9cecf; color: #476921; border: 2px dashed #6d9239; box-shadow: 0 4px 0 #87a13755; }
+.bg-blooms { position: absolute; top: 51%; right: 4%; width: 32%; min-height: 44px; display: flex; flex-wrap: wrap; justify-content: center; }
+.bg-blooms:empty { display: none; }
+.bg-blooms svg { width: 27%; margin: -3%; filter: drop-shadow(0 3px 1px #42551442); animation: bg-appear .6s ease-out; }
+.bg-blooms svg:nth-child(odd) { translate: 0 14%; }
+.bg-butterfly { position: absolute; top: 38%; right: 12%; pointer-events: none; animation: bg-drift 7s ease-in-out infinite alternate; }
+.bg-butterfly.second { top: 69%; right: 48%; animation-delay: -4s; scale: .7; }
+.bg-butterfly i { display: inline-block; width: 12px; height: 16px; background: #ff903a; border: 2px solid #7b441f; border-radius: 70% 85% 25% 90%; transform-origin: right; animation: bg-wing .4s alternate infinite; }
+.bg-butterfly i + i { scale: -1 1; transform-origin: center; }
+.bg-butterfly.second i { background: #73cadd; border-color: #154789; }
+.bg-note { position: absolute; inset: auto 0 12%; pointer-events: none; }
+.bg-note span { display: inline-block; color: white; font-weight: 800; background: #153e35f5; padding: 10px 16px; border-radius: 18px; animation: bg-appear .3s; }
+@keyframes bg-appear { from { opacity: .1; transform: translateY(12px) scale(.85); } }
+@keyframes bg-drift { from { transform: translate(-10px, 10px) rotate(-25deg); } to { transform: translate(15px, -38px) rotate(20deg); } }
+@keyframes bg-wing { to { transform: scaleX(.48); } }
+.bg-controls { position: relative; padding: 0 14px max(12px, env(safe-area-inset-bottom)); }
+.bg-intro { display: none; }
+.bg-controls .bg-mission {
+  display: flex; width: 100%; text-align: start; align-items: center; gap: 12px;
+  background: var(--leaf); color: white; padding: 10px 14px; border: 3px solid var(--milk);
+  border-radius: 23px; transform: translateY(-30%); box-shadow: 0 4px 0 #0d4234, 0 8px 18px #38533226;
+}
+.bg-mission img { width: 52px; margin-top: -14px; filter: drop-shadow(0 3px 2px #11362677); }
+.bg-mission strong, .bg-mission small { display: block; }
+.bg-mission strong { font-size: 1.06rem; }
+.bg-mission small { font-size: .78rem; color: #fff5bf; }
+.bg-mission .bg-money, .bg-mission > svg { margin-inline-start: auto; }
+.bg-mission .bg-money { background: #fff2bf; border-radius: 999px; padding: 4px 8px; color: #733d10; }
+.bg-controls nav { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: -4px; }
+.bg-controls nav button { display: grid; justify-items: center; gap: 4px; font-size: .86rem; padding: 6px 0; border-radius: 16px; }
+.bg-controls nav svg { filter: drop-shadow(0 3px 0 #b991412b); }
+.bg-account { color: #526558; font-size: .74rem; margin-top: 14px; }
+.bg-account a { text-decoration: underline; font-weight: 800; }
+@media (hover:hover) {
+  .bg-controls nav button:hover { background: #f8efcf; }
+  .bg-root button:not(:disabled):hover { filter: brightness(1.055); }
+}
+@media (min-width: 510px) {
+  .bg-page { padding: 22px; }
+  .bg-shell { border-radius: 34px; border: 5px solid var(--milk); }
+}
+@media (min-width: 860px) {
+  .bg-shell { width: min(980px, 100%); display: grid; grid-template-columns: 56% 44%; align-items: center; }
+  .bg-land { border-radius: 30px; overflow: hidden; }
+  .bg-hud h1 { visibility: hidden; }
+  .bg-controls { padding: 22px 7%; }
+  .bg-intro { display: block; margin-bottom: 32px; }
+  .bg-intro small { color: #895b21; font-weight: 800; }
+  .bg-intro h2 { color: var(--leaf); font-size: 2.6rem; }
+  .bg-controls .bg-mission { transform: none; margin-bottom: 38px; }
+  .bg-controls nav button { font-size: 1rem; }
+  .bg-account { margin-top: 40px; font-size: .85rem; }
+}
+body:has(.bg-sheet[open]) { overflow: hidden; }
+.bg-sheet { width: min(100% - 16px, 470px); max-width: 100%; max-height: 94dvh; border-radius: 28px; border: 0; background: var(--milk); padding: 0; overscroll-behavior: contain; }
+.bg-sheet::backdrop { background: #102f28a8; backdrop-filter: blur(5px); }
+.bg-sheet-body { padding: 0 clamp(13px, 4vw, 22px) 22px; }
+.bg-sheet header, .bg-balance { display: flex; align-items: center; justify-content: space-between; }
+.bg-sheet header { position: sticky; top: 0; background: var(--milk); padding-block: 14px; z-index: 1; }
+.bg-sheet header .bg-round { background: #f4e9cc; box-shadow: none; border: 0; }
+.bg-sheet h2 { font-size: 1.32rem; }
+.bg-sheet h3 { font-size: 1.14rem; margin: 14px 0; line-height: 1.85; }
+.bg-sheet p { margin: 10px auto 14px; color: #425948; }
+.bg-sheet :is(.bg-primary,.bg-soft,.bg-text,.bg-answer,.bg-filters button) {
+  min-height: 46px; padding: 8px 12px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+}
+.bg-sheet .bg-primary { background: var(--leaf); color: white; width: 100%; box-shadow: 0 3px #0e3d30; }
+.bg-sheet .bg-soft { background: #f6e9c9; color: #64471a; }
+.bg-sheet .bg-text, .bg-notice button { color: var(--leaf); text-decoration: underline; }
+.bg-notice { background: #ffe3bd; padding: 10px; border-radius: 12px; }
+.bg-sheet button:disabled:not(.bg-grid button) { background: #e7e6db; color: #595c56; box-shadow: none; }
+.bg-sheet .bg-answer { width: 100%; text-align: start; justify-content: start; background: #fff; padding: 14px; margin-bottom: 9px; border: 1px solid var(--edge); box-shadow: 0 2px var(--edge); }
+.bg-answer small, .bg-answer .bg-money { margin-inline-start: auto; color: var(--leaf); }
+.bg-practice > img { width: min(115px, 15dvh); margin: 6px auto 15px; }
+.bg-tag { display: inline-block; padding: 4px 16px; background: #e2f1d6; border-radius: 30px; color: #235932; font-size: .9rem; }
+.bg-actions, .bg-filters { display: flex; gap: 6px; margin: 12px 0; }
+.bg-actions button, .bg-filters button { flex: 1; }
+.bg-filters button { font-size: .87rem; }
+.bg-filters button[aria-pressed=true] { background: var(--honey); color: #663e0b; }
+.bg-balance { font-weight: 800; background: #fff2c8; padding: 8px 16px; border-radius: 16px; }
+.bg-items { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 16px; }
+.bg-items article { display: grid; justify-items: center; gap: 8px; font-size: .91rem; padding: 10px 6px; background: white; border: 1px solid var(--edge); border-radius: 20px; }
+.bg-items img { height: 84px; object-fit: contain; }
+.bg-items button:is(.bg-soft,.bg-primary) { font-size: .82rem; width: 100%; padding-inline: 4px; }
+.bg-levels { display: grid; grid-template-columns: repeat(5,1fr); gap: 7px; }
+.bg-levels button:is(.bg-soft,.bg-primary) { padding: 3px; font-size: .9rem; }
+.bg-board { margin: auto; width: clamp(240px, 45dvh, 100%); max-width: 350px; display: grid; justify-items: start; }
+.bg-board > svg { justify-self: center; grid-column: 1; }
+.bg-board > svg:last-child { grid-column: -2; }
+.bg-grid { display: grid; grid-column: 1/-1; width: 100%; border: 6px solid #829b4c; border-radius: 18px; overflow: hidden; }
+.bg-grid button { display: grid; min-width: 0; aspect-ratio: 1; background: #daf19d; box-shadow: inset 0 0 0 1.5px #aec774; }
+.bg-grid button.hint { background: #ffcc4d; box-shadow: inset 0 0 0 4px #bf640c; }
+.bg-grid button svg { display: block; width: 100%; height: 100%; }
+.bg-flow { animation: bg-water 1.3s linear infinite; }
+@keyframes bg-water { to { stroke-dashoffset: -31; } }
+@media (max-height: 670px) {
+  .bg-sheet header { padding-block: 7px; }
+  .bg-water p { margin: 4px 0; font-size: .88rem; }
+  .bg-actions { margin: 6px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-root *, .bg-root *::before, .bg-root *::after { animation: none !important; transition: none !important; }
+}

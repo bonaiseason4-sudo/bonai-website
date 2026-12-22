@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import bunny from '../garden/art/bunny.webp'
+import '../garden/entry.css'
 import { useState } from 'react'
 import { InstallApp } from '../components/InstallApp'
 import { AddTile } from '../components/admin/AddTile'
@@ -31,6 +34,11 @@ export function HomePage() {
             <span className="eyebrow">🌱 نتعلّم • نفهم • نحب الخير</span>
             <h1>رحلة صغيرة اليوم،<br /><em>وأثر جميل يدوم.</em></h1>
             <p>سلاسل تعليمية عربية مبسطة تساعد أبناءنا على التعرّف إلى دينهم بطريقة هادئة، ممتعة، وقريبة منهم.</p>
+            <Link className="garden-entry" to="/garden">
+              <img src={bunny} alt="" width="48" height="48" />
+              <span><strong>بستاني</strong><small>ازرع فكرة، واسقِ شجرتك، وزيّن بستانك بالعملات.</small></span>
+              <span aria-hidden="true">←</span>
+            </Link>
             <div className="hero-actions"><a className="primary-button" href="#playlists">ابدأ التعلّم</a><span className="gentle-note">اختر سلسلة وشاهد أول درس</span></div>
             <InstallApp />
           </div>

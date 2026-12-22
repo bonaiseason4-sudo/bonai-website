@@ -26,8 +26,8 @@ export function setToken(token: string | null) {
 }
 
 // Calls the Worker API, sending the session token when there is one.
-export async function apiRequest<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
-  const token = getToken()
+export async function apiRequest<T>(path: string, options: { method?: string; body?: unknown; sessionToken?: string | null; signal?: AbortSignal } = {}): Promise<T> {
+  const token = options.sessionToken === undefined ? getToken() : options.sessionToken
   const response = await fetch(`${apiUrl}${path}`, {
     method: options.method ?? 'GET',
     headers: {
@@ -35,6 +35,7 @@ export async function apiRequest<T>(path: string, options: { method?: string; bo
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    signal: options.signal,
   })
 
   if (!response.ok) {

@@ -1,4 +1,5 @@
 // Bunay API: Express (MVC) running on Cloudflare Workers, backed by D1.
+// POST /api/garden (Bearer, no-store): open | seed | water | buy | place | store. See docs/garden.md.
 //
 // GET /api/playlists                   Active playlists with lesson counts
 // GET /api/playlists/:id               One active playlist

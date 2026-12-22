@@ -1,3 +1,4 @@
+import { gardenRoutes } from './garden.routes'
 import { Router } from 'express'
 import { AttendanceController } from '../controllers/attendance.controller'
 import { QuizController } from '../controllers/quiz.controller'
@@ -29,6 +30,7 @@ apiRoutes.use('/auth', noStore, authRoutes)
 apiRoutes.use('/profile', noStore, profileRoutes)
 apiRoutes.use('/attendance', noStore, attendanceRoutes)
 apiRoutes.use('/progress', noStore, progressRoutes)
+apiRoutes.use('/garden', noStore, gardenRoutes)
 apiRoutes.use('/badges', noStore, badgeRoutes)
 apiRoutes.use('/quizzes', noStore, quizRoutes)
 apiRoutes.use('/admin', noStore, adminRoutes)
