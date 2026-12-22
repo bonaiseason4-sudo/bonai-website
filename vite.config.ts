@@ -27,7 +27,7 @@ export default defineConfig({
       ],
     },
     workbox: {
-      globPatterns: ['assets/**/*.{js,css,png,jpg,svg,woff2}', 'index.html', 'registerSW.js'],
+      globPatterns: ['assets/**/*.{js,css,png,jpg,webp,svg,woff2}', 'index.html', 'registerSW.js'],
       navigateFallback: '/index.html',
       navigateFallbackDenylist: [/^\/api(?:\/|$)/],
       cleanupOutdatedCaches: true,

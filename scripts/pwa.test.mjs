@@ -58,10 +58,11 @@ test('hides install UI for standalone, iOS and display-mode changes', () => {
   assert.equal(hook().status, 'installed')
 })
 
-test('production shell is precached, API navigations excluded, updates do not interrupt forms', () => {
+test('app and garden assets are precached, API navigations excluded, worker activates automatically', () => {
   let entries, navigation
-  let skipped = false
+  let skipped = false, claimed = false
   const workbox = {
+    clientsClaim() { claimed = true },
     precacheAndRoute: (value) => { entries = value },
     cleanupOutdatedCaches() {},
     registerRoute: (value) => { navigation = value },
@@ -72,7 +73,11 @@ test('production shell is precached, API navigations excluded, updates do not in
     self: { define: true, addEventListener() {}, skipWaiting: () => { skipped = true } },
     define: (_imports, factory) => factory(workbox),
   })
-  assert.equal(skipped, false)
+  assert.equal(skipped, true)
+  assert.equal(claimed, true)
+  for (const asset of ['orchard', 'bunny', 'fountain']) {
+    assert(entries.some(({ url }) => url.startsWith(`assets/${asset}-`) && url.endsWith('.webp')), asset)
+  }
   assert.equal(navigation.handler, '/index.html')
   assert.ok(navigation.denylist.some((regex) => regex.test('/api/auth/me')))
   assert.ok(!navigation.denylist.some((regex) => regex.test('/playlist/example')))

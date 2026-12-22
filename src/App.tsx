@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { ScrollToTop } from './components/ScrollToTop'
@@ -13,6 +14,8 @@ import { PlaylistPage } from './pages/PlaylistPage'
 import { QuizPage } from './pages/QuizPage'
 import { ProfilePage } from './pages/ProfilePage'
 
+const GardenPage = lazy(() => import('./garden/GardenPage'))
+
 export default function App() {
   return (
     <AuthProvider>
@@ -22,6 +25,7 @@ export default function App() {
             <BrowserRouter>
               <ScrollToTop />
               <Routes>
+                <Route path="/garden" element={<Suspense fallback={<p>نفتح البستان…</p>}><GardenPage /></Suspense>} />
                 <Route element={<Layout />}>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/playlist/:id" element={<PlaylistPage />} />

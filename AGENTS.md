@@ -1,5 +1,9 @@
 # Bunay (بنيّ) — handoff for coding agents
 
+## Garden handoff — بستاني
+
+Read [docs/garden.md](docs/garden.md) and [docs/garden-learning.md](docs/garden-learning.md) before changing /garden. Local implementation, deployment unverified. Garden migration 0011 follows the upstream quizzes and badge migrations through 0010. Run npm run test:garden, npm run test:pwa and worker tests. Keep coins separate from attendance points, badges and accountability. Preserve durable ids and server verification. Never import guest state into a signed account. The history below predates this feature.
+
 > ملخص كامل للمشروع وكل اللي اتعمل واتقرر في الشات مع Claude، عشان أي agent (Codex أو غيره) يكمل كأنه كان في نفس السيشن، من غير ما يقرا كل الملفات.
 > Read this first. It is the source of truth for decisions; open individual files only when you need to change them.
 

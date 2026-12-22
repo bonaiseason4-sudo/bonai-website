@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "demo:garden": "node scripts/garden-demo.mjs",
+    "test:garden": "node --test scripts/garden.test.mjs",
     "test:pwa": "npm run build && node --test scripts/pwa.test.mjs"
   },
   "dependencies": {

@@ -1,5 +1,7 @@
 # بنيّ — Bunay
 
+ميزة **بستاني** في `/garden` — [دليل التسليم والتشغيل](docs/garden.md) · [الأساس التربوي وخطة التجربة](docs/garden-learning.md). لتجربة نسخة الزائر المستقلة شغّل `npm run demo:garden`.
+
 منصة عربية بسيطة للأطفال لعرض سلاسل فيديو تعليمية. الواجهة مبنية بـ React + Vite + TypeScript، والبيانات تأتي من Cloudflare Worker متصل بقاعدة Cloudflare D1، والفيديوهات تُعرض من Google Drive أو روابط MP4 مباشرة بدون رفعها على استضافة الموقع.
 
 ## Stack
